@@ -1,0 +1,10 @@
+# Hashes of file build rules.
+4d8a51c5a0c3e7da253f5f86c038a453 /mnt/c/Users/Erik/Documents/OSAttempt/user_bin.o
+94f307fea3123724b16ed7481bbec8dd /mnt/c/Users/Erik/Documents/OSAttempt/user_editor_bin.o
+2793d6424c0a70ce8da59231391cbdea /mnt/c/Users/Erik/Documents/OSAttempt/user_shell_bin.o
+03c8073c29c6b447b0d06d008025c150 /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o
+121609ebbdfce2426c16ee5e25f28e53 CMakeFiles/iso
+d47eede4cd726c4a7494a04b19b53260 CMakeFiles/user_binary
+d47eede4cd726c4a7494a04b19b53260 CMakeFiles/user_editor_binary
+d47eede4cd726c4a7494a04b19b53260 CMakeFiles/user_shell_binary
+d47eede4cd726c4a7494a04b19b53260 CMakeFiles/user_terminal_binary

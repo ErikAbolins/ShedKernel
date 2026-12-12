@@ -77,6 +77,7 @@ preinstall:
 # The main recursive "clean" target.
 clean: CMakeFiles/user_binary.dir/clean
 clean: CMakeFiles/user_shell_binary.dir/clean
+clean: CMakeFiles/user_terminal_binary.dir/clean
 clean: CMakeFiles/user_editor_binary.dir/clean
 clean: CMakeFiles/kernel.elf.dir/clean
 clean: CMakeFiles/iso.dir/clean
@@ -147,6 +148,38 @@ CMakeFiles/user_shell_binary.dir/clean:
 .PHONY : CMakeFiles/user_shell_binary.dir/clean
 
 #=============================================================================
+# Target rules for target CMakeFiles/user_terminal_binary.dir
+
+# All Build rule for target.
+CMakeFiles/user_terminal_binary.dir/all:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/user_terminal_binary.dir/build.make CMakeFiles/user_terminal_binary.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/user_terminal_binary.dir/build.make CMakeFiles/user_terminal_binary.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles --progress-num=17 "Built target user_terminal_binary"
+.PHONY : CMakeFiles/user_terminal_binary.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/user_terminal_binary.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 1
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/user_terminal_binary.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 0
+.PHONY : CMakeFiles/user_terminal_binary.dir/rule
+
+# Convenience name for target.
+user_terminal_binary: CMakeFiles/user_terminal_binary.dir/rule
+.PHONY : user_terminal_binary
+
+# codegen rule for target.
+CMakeFiles/user_terminal_binary.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/user_terminal_binary.dir/build.make CMakeFiles/user_terminal_binary.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles --progress-num=17 "Finished codegen for target user_terminal_binary"
+.PHONY : CMakeFiles/user_terminal_binary.dir/codegen
+
+# clean rule for target.
+CMakeFiles/user_terminal_binary.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/user_terminal_binary.dir/build.make CMakeFiles/user_terminal_binary.dir/clean
+.PHONY : CMakeFiles/user_terminal_binary.dir/clean
+
+#=============================================================================
 # Target rules for target CMakeFiles/user_editor_binary.dir
 
 # All Build rule for target.
@@ -184,6 +217,7 @@ CMakeFiles/user_editor_binary.dir/clean:
 # All Build rule for target.
 CMakeFiles/kernel.elf.dir/all: CMakeFiles/user_binary.dir/all
 CMakeFiles/kernel.elf.dir/all: CMakeFiles/user_shell_binary.dir/all
+CMakeFiles/kernel.elf.dir/all: CMakeFiles/user_terminal_binary.dir/all
 CMakeFiles/kernel.elf.dir/all: CMakeFiles/user_editor_binary.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/build
@@ -192,7 +226,7 @@ CMakeFiles/kernel.elf.dir/all: CMakeFiles/user_editor_binary.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/kernel.elf.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 15
+	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 16
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/kernel.elf.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 0
 .PHONY : CMakeFiles/kernel.elf.dir/rule
@@ -204,6 +238,7 @@ kernel.elf: CMakeFiles/kernel.elf.dir/rule
 # codegen rule for target.
 CMakeFiles/kernel.elf.dir/codegen: CMakeFiles/user_binary.dir/all
 CMakeFiles/kernel.elf.dir/codegen: CMakeFiles/user_shell_binary.dir/all
+CMakeFiles/kernel.elf.dir/codegen: CMakeFiles/user_terminal_binary.dir/all
 CMakeFiles/kernel.elf.dir/codegen: CMakeFiles/user_editor_binary.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/codegen
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles --progress-num=2,3,4,5,6,7,8,9,10,11,12,13 "Finished codegen for target kernel.elf"
@@ -226,7 +261,7 @@ CMakeFiles/iso.dir/all: CMakeFiles/kernel.elf.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/iso.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 16
+	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 17
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/iso.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles 0
 .PHONY : CMakeFiles/iso.dir/rule

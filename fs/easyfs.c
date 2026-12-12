@@ -176,3 +176,14 @@ int fs_write_file(const char *name, const void *buf, uint32_t size) {
     entry->file_size = size;
     return size;
 }
+
+int fs_list_to_buf(char *out, int max) {
+    int len = 0;
+    out[0] = '\0';
+    for (int i = 0; i < MAX_DIR_ENTRIES && len < max - 48; i++) {
+        DirEntry *e = &fs_rootdir->entries[i];
+        if (e->is_used)
+            len += ksprintf(out + len, "  %s (%d bytes)\n", e->name, e->file_size);
+    }
+    return len;
+}

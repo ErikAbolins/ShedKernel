@@ -4,6 +4,7 @@
 #include "kbd_driver.h"
 #include "kprintf.h"
 #include "easyfs.h"
+#include <vga13.h>
 
 editorConfig E;
 
@@ -277,6 +278,7 @@ void editorRefreshScreen(void) {
     } else {
         kvga_set_cursor(E.cy - E.rowoff, E.cx - E.coloff);
     }
+    kvga_flush();
 }
 
 /* ============================================================ */
@@ -433,6 +435,9 @@ void editorRun(const char *filename) {
     E.screenrows = LINES - 2; /* text area | status bar | command line */
     E.screencols = COLUMNS_IN_LINE;
     editorOpen(filename);
+
+    clear_screen();
+    vga13_clear(0);
 
     while (1) {
         editorRefreshScreen();

@@ -35,5 +35,7 @@ void fs_read_block(uint32_t block, void *buf);
 int  fs_read_file(const char *name, void *buf, uint32_t size);
 int  fs_write_file(const char *name, const void *buf, uint32_t size);
 
+//bullshit
+int fs_list_to_buf(char *out, int max);
 
 #endif

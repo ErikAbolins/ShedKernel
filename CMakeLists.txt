@@ -43,6 +43,26 @@ add_custom_command(
 )
 
 add_custom_command(
+        OUTPUT ${CMAKE_SOURCE_DIR}/user_terminal_bin.o
+        COMMAND /home/erik/opt/cross/bin/i686-elf-gcc -m32 -ffreestanding -nostartfiles
+        -fno-pic -fno-pie -no-pie
+        -isystem /home/erik/opt/cross/i686-elf/include
+        -T ${CMAKE_SOURCE_DIR}/user/user_terminal.ld
+        -o ${CMAKE_SOURCE_DIR}/user_terminal.elf
+        ${CMAKE_SOURCE_DIR}/user/terminal.c
+        ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        -L/home/erik/opt/cross/i686-elf/lib
+        -lc -lm
+        COMMAND /home/erik/opt/cross/bin/i686-elf-objcopy -O binary
+        --gap-fill 0x00
+        ${CMAKE_SOURCE_DIR}/user_terminal.elf ${CMAKE_SOURCE_DIR}/user_terminal.flat
+        COMMAND cd ${CMAKE_SOURCE_DIR} && /home/erik/opt/cross/bin/i686-elf-objcopy -I binary -O elf32-i386 -B i386
+        user_terminal.flat user_terminal_bin.o
+        DEPENDS ${CMAKE_SOURCE_DIR}/user/terminal.c ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        COMMENT "Building terminal binary"
+)
+
+add_custom_command(
         OUTPUT ${CMAKE_SOURCE_DIR}/user_editor_bin.o
         COMMAND /home/erik/opt/cross/bin/i686-elf-gcc -m32 -ffreestanding -nostartfiles
         -fno-pic -fno-pie -no-pie
@@ -64,6 +84,7 @@ add_custom_command(
 
 add_custom_target(user_binary DEPENDS ${CMAKE_SOURCE_DIR}/user_bin.o)
 add_custom_target(user_shell_binary DEPENDS ${CMAKE_SOURCE_DIR}/user_shell_bin.o)
+add_custom_target(user_terminal_binary DEPENDS ${CMAKE_SOURCE_DIR}/user_terminal_bin.o)
 add_custom_target(user_editor_binary DEPENDS ${CMAKE_SOURCE_DIR}/user_editor_bin.o)
 
 # ── Kernel ────────────────────────────────────────────────────────────────────
@@ -93,10 +114,12 @@ add_executable(kernel.elf
         fs/fs_types.h
         fs/ed.c
         fs/ed.h
+        user/font8x8.h
 )
 
 add_dependencies(kernel.elf user_binary)
 add_dependencies(kernel.elf user_shell_binary)
+add_dependencies(kernel.elf user_terminal_binary)
 add_dependencies(kernel.elf user_editor_binary)
 
 # ── ISO ───────────────────────────────────────────────────────────────────────
@@ -133,5 +156,6 @@ target_link_options(kernel.elf PRIVATE
         -T ${CMAKE_SOURCE_DIR}/linker/linker.ld
         ${CMAKE_SOURCE_DIR}/user_bin.o
         ${CMAKE_SOURCE_DIR}/user_shell_bin.o
+        ${CMAKE_SOURCE_DIR}/user_terminal_bin.o
         ${CMAKE_SOURCE_DIR}/user_editor_bin.o
 )

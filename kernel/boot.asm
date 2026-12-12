@@ -74,6 +74,7 @@ syscall_handler:
     mov gs, ax
     pop eax
     pusha
+    sti                   ; re-enable interrupts so kbd IRQ can fire during syscall
     mov eax, [esp + 28]   ; syscall number
     mov ebx, [esp + 16]   ; arg1
     mov ecx, [esp + 24]   ; arg2
@@ -91,6 +92,14 @@ syscall_handler:
     jnz .do_exit
 
     popa
+    ; restore user data segments before returning to ring 3
+    push eax
+    mov ax, 0x2B
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    pop eax
     iretd
 
 .do_exit:

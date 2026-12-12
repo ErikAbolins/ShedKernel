@@ -143,6 +143,19 @@ user_shell_binary/fast:
 .PHONY : user_shell_binary/fast
 
 #=============================================================================
+# Target rules for targets named user_terminal_binary
+
+# Build rule for target.
+user_terminal_binary: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 user_terminal_binary
+.PHONY : user_terminal_binary
+
+# fast build rule for target.
+user_terminal_binary/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/user_terminal_binary.dir/build.make CMakeFiles/user_terminal_binary.dir/build
+.PHONY : user_terminal_binary/fast
+
+#=============================================================================
 # Target rules for targets named user_editor_binary
 
 # Build rule for target.
@@ -441,6 +454,7 @@ help:
 	@echo "... user_binary"
 	@echo "... user_editor_binary"
 	@echo "... user_shell_binary"
+	@echo "... user_terminal_binary"
 	@echo "... kernel.elf"
 	@echo "... drivers/kbd_driver.o"
 	@echo "... drivers/kbd_driver.i"

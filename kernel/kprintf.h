@@ -20,5 +20,6 @@ int ksprintf(char *buf, const char *format, ...);
 void kvga_set_cursor(int row, int col);   /* move write position, 0-indexed */
 void kvga_clear_to_eol(int row, int col); /* blank from (row,col) to end of line */
 void kvga_write_char(int row, int col, char c, uint8_t attr); /* write single char with attribute */
+void kvga_flush(void);
 
 #endif /* KPRINTF_H */

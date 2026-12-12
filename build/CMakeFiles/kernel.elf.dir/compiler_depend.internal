@@ -111,6 +111,7 @@ kernel.elf
  /mnt/c/Users/Erik/Documents/OSAttempt/user_bin.o
  /mnt/c/Users/Erik/Documents/OSAttempt/user_editor_bin.o
  /mnt/c/Users/Erik/Documents/OSAttempt/user_shell_bin.o
+ /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles/kernel.elf.dir/drivers/vga13.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build/CMakeFiles/kernel.elf.dir/fs/easyfs.c.o

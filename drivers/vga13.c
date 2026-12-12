@@ -19,6 +19,8 @@ void vga13_init(uint32_t phys_addr, uint32_t pitch, uint32_t width, uint32_t hei
 
 void vga13_put_pixel(int x, int y, uint32_t colour)
 {
+    if (!fb) return;
+    if (x < 0 || y < 0 || (uint32_t)x >= fb_width || (uint32_t)y >= fb_height) return;
     uint32_t pixels_per_row = fb_pitch / 4;
     fb[y * pixels_per_row + x] = colour;
 }

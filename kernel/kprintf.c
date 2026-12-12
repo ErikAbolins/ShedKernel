@@ -8,10 +8,26 @@
 #include "kprintf.h"
 #include <stdarg.h>
 #include <stdint.h>
+#include "vga13.h"
+#include "font8x8.h"
 
-char        *vidptr      = (char *)0xb8000;
+static char textbuf[SCREENSIZE * 2];
+char *vidptr = textbuf;
 unsigned int current_loc = 0;
 
+
+void kvga_flush(void) {
+    for (int i = 0; i < LINES * COLUMNS_IN_LINE; i++) {
+        unsigned char c = textbuf[i * 2];
+        int inv = (textbuf[i * 2 + 1] == 0x70) ^ (i == (int)(current_loc / 2));
+        const uint8_t *g = font8x8[(c >= 32 && c <= 126) ? c - 32 : 0];
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 8; x++) {
+                int on = ((g[y / 2] >> (7 - x)) & 1) ^ inv;
+                vga13_put_pixel((i % 80) * 8 + x, (i / 80) * 16 + y, on ? 0xFFFFFF : 0);
+            }
+    }
+}
 
 /* =========================================================
  * Internal helpers
@@ -93,6 +109,7 @@ void kprint_newline(void)
 {
     unsigned int line_size = BYTES_FOR_EACH_ELEMENT * COLUMNS_IN_LINE;
     current_loc = current_loc + (line_size - current_loc % line_size);
+    if (current_loc >= SCREENSIZE) current_loc = 0;
 }
 
 void clear_screen(void)

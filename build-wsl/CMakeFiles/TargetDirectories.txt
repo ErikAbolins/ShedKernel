@@ -1,0 +1,8 @@
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/user_binary.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/user_shell_binary.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/user_terminal_binary.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/user_editor_binary.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/iso.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/edit_cache.dir
+/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/rebuild_cache.dir

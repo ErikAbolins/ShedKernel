@@ -130,6 +130,8 @@ extern char _binary_user_shell_flat_start[];
 extern char _binary_user_shell_flat_end[];
 extern char _binary_user_editor_flat_start[];
 extern char _binary_user_editor_flat_end[];
+extern char _binary_user_terminal_flat_start[];
+extern char _binary_user_terminal_flat_end[];
 
 extern char        *vidptr;
 extern unsigned int current_loc;
@@ -254,6 +256,9 @@ void map_user_page(u32 virt, u32 phys)
 
     if (!(page_directory[dir_idx] & PAGE_PRESENT)) {
         u32 new_table = alloc_page_frame();
+        /* Zero the new page table — without this, garbage entries cause faults */
+        u32 *t = (u32*)new_table;
+        for (int i = 0; i < 1024; i++) t[i] = 0;
         page_directory[dir_idx] = new_table | PAGE_PRESENT | PAGE_WRITE | PAGE_USER;
     }
 
@@ -280,7 +285,7 @@ void init_gdt_descriptor(u32 base, u32 limite, u8 acces, u8 other, struct GDT_en
 void gdt_init(void)
 {
     default_tss.io_map = 0x00;
-    default_tss.esp0   = 0x1FFF0;
+    default_tss.esp0   = 0x8FFFC;  /* kernel stack top — safe region below page tables */
     default_tss.ss0    = 0x10;
 
     /* Segment descriptors */
@@ -430,6 +435,25 @@ void jump_to_editor(void)
     );
 }
 
+void jump_to_terminal(void)
+{
+    asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
+    asm volatile(
+        "mov $0x2B, %%ax\n"
+        "mov %%ax, %%ds\n"
+        "mov %%ax, %%es\n"
+        "mov %%ax, %%fs\n"
+        "mov %%ax, %%gs\n"
+        "push $0x33\n"
+        "push $0x51000FF0\n"   /* stack */
+        "pushf\n"
+        "push $0x23\n"
+        "push $0x50000000\n"   /* entry */
+        "iret\n"
+        : : : "eax"
+    );
+}
+
 void jump_to_shell(void)
 {
     asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
@@ -488,6 +512,10 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
         case 14: kvga_write_char((int)arg1, (int)arg2, (char)(arg3 & 0xFF), (uint8_t)(arg3 >> 8)); return 0;
         case 15: kvga_set_cursor((int)arg1, (int)arg2);           return 0;
         case 16: kvga_clear_to_eol((int)arg1, (int)arg2);         return 0;
+        case 17: return 0; /* fill_rect stub — reserved */
+        case 18: vga13_put_pixel((int)arg1, (int)arg2, arg3);        return 0;
+        case 19: return fs_list_to_buf((char*)arg1, (int)arg2);
+        case 20: editorRun((const char*)arg1);                      return 0;
         default:
             kprintf("unknown syscall %d\n", syscall_num);
             return 0xFFFFFFFF;
@@ -581,6 +609,14 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
 
     serial_print("[11] mapping user pages\n");
 
+    /* --- Terminal binary @ 0x50000000 (8 code pages + 1 stack) --- */
+    for (int p = 0; p < 8; p++)
+        map_user_page(0x50000000 + p * 0x1000, alloc_page_frame());
+    map_user_page(0x51000000, alloc_page_frame());
+    zero_region((u8*)0x50000000, 8 * 4096);
+    copy_binary((u8*)0x50000000, _binary_user_terminal_flat_start, _binary_user_terminal_flat_end);
+    serial_print("[11b] terminal mapped\n");
+
     /* --- User test binary @ 0xA0000000 --- */
     map_user_page(0xA0000000, alloc_page_frame());
     map_user_page(0xB0000000, alloc_page_frame());
@@ -625,12 +661,16 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     serial_print("[20] heap init done\n");
     fs_init();
     serial_print("[21] fs init done\n");
-    vga13_clear(0x00FF0000U);  /* bright red in 32bpp XRGB */
-    serial_print("[22] vga13_clear done\n");
-    vga13_put_pixel(10, 10, 0x00FFFFFFU);
-    serial_print("[23] vga13_put_pixel done\n");
-    initShell();
-    lsh_loop();
+    serial_print("[22] pre-clear: pitch=");
+    serial_hex(fb_pitch);
+    serial_print(" w=");
+    serial_hex(fb_width);
+    serial_print(" h=");
+    serial_hex(fb_height);
+    serial_print("\n");
+    vga13_clear(0x00000000U);
+    serial_print("[23] clear done, launching terminal\n");
+    jump_to_terminal();
 
     while (1);
 }

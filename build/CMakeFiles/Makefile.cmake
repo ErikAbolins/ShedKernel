@@ -54,6 +54,7 @@ set(CMAKE_MAKEFILE_PRODUCTS
 set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/user_binary.dir/DependInfo.cmake"
   "CMakeFiles/user_shell_binary.dir/DependInfo.cmake"
+  "CMakeFiles/user_terminal_binary.dir/DependInfo.cmake"
   "CMakeFiles/user_editor_binary.dir/DependInfo.cmake"
   "CMakeFiles/kernel.elf.dir/DependInfo.cmake"
   "CMakeFiles/iso.dir/DependInfo.cmake"
