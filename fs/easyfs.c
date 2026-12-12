@@ -158,13 +158,15 @@ void fs_list_files(void) {
 int fs_read_file(const char *name, void *buf, uint32_t size) {
     DirEntry *entry = fs_find_file(name);
     if (!entry) return -1;
-    uint32_t blocks_to_read = size / BLOCK_SIZE + 1;
-    uint32_t file_blocks = entry->file_size / BLOCK_SIZE + 1;
-    if (blocks_to_read > file_blocks)
-        blocks_to_read = file_blocks;
-    for (uint32_t i = 0; i < blocks_to_read; i++)
-        fs_read_block(entry->first_data_block + i, (uint8_t*)buf + i * BLOCK_SIZE);
-    return entry->file_size;
+
+    uint32_t n = entry->file_size < size ? entry->file_size : size;
+    if (n > BLOCK_SIZE) n = BLOCK_SIZE;
+
+    const uint8_t *src = fs_disk + entry->first_data_block * BLOCK_SIZE;
+    for (uint32_t i = 0; i < n; i++)
+        ((uint8_t*)buf)[i] = src[i];
+
+    return (int)n;
 }
 
 int fs_write_file(const char *name, const void *buf, uint32_t size) {
