@@ -2,6 +2,7 @@
 #include "mm.h"
 #include "kprintf.h"
 #include "string.h"
+#include "atapio.h"
 
 uint8_t fs_disk[TOTAL_BLOCKS * BLOCK_SIZE];
 
@@ -9,15 +10,43 @@ Superblock *fs_sb      = NULL;
 uint8_t    *fs_bitmap  = NULL;
 RootDir    *fs_rootdir = NULL;
 
+void fs_sync(void) {
+    uint32_t sectors = (TOTAL_BLOCKS * BLOCK_SIZE) / 512u;
+    for (uint32_t i = 0; i < sectors; i++) {
+        uint8_t *slice = fs_disk + (size_t)i * 512u;
+        ata_write_sector(i, (uint16_t *)slice);
+    }
+}
+
+static void fs_sync_block(uint32_t block) {
+    for (uint32_t s = 0; s < 8; s++) {
+        uint32_t lba = block * 8 + s;
+        ata_write_sector(lba, (uint16_t *)(fs_disk + lba * 512u));
+    }
+}
+
+static void fs_sync_meta(void) {
+    fs_sync_block(SUPERBLOCK_BLOCK);
+    fs_sync_block(BITMAP_BLOCK);
+    fs_sync_block(ROOT_DIR_BLOCK);
+}
 
 void fs_init(void) {
-    /* zero the whole disk */
-    for (int i = 0; i < TOTAL_BLOCKS * BLOCK_SIZE; i++)
-        fs_disk[i] = 0;
+    uint32_t sectors = (TOTAL_BLOCKS * BLOCK_SIZE) / 512u;
+
+    for (uint32_t i = 0; i < sectors; i++)
+        ata_read_sector(i, (uint16_t *)(fs_disk + i * 512u));
 
     fs_sb      = (Superblock *)(fs_disk + SUPERBLOCK_BLOCK * BLOCK_SIZE);
     fs_bitmap  = (uint8_t    *)(fs_disk + BITMAP_BLOCK     * BLOCK_SIZE);
     fs_rootdir = (RootDir    *)(fs_disk + ROOT_DIR_BLOCK   * BLOCK_SIZE);
+
+    if (fs_sb->magic == SUPERBLOCK_MAGIC) {
+        return;
+    }
+
+    for (int i = 0; i < TOTAL_BLOCKS * BLOCK_SIZE; i++)
+        fs_disk[i] = 0;
 
     /* fill in superblock */
     fs_sb->magic           = SUPERBLOCK_MAGIC;
@@ -30,8 +59,7 @@ void fs_init(void) {
     fs_sb->first_data_block= FIRST_DATA_BLOCK;
     fs_sb->timestamp       = 0;
 
-    kprintf("easyfs: initialised. %d blocks, %d data blocks\n",
-            TOTAL_BLOCKS, NUM_DATA_BLOCKS);
+    fs_sync();
 }
 
 
@@ -120,6 +148,7 @@ int fs_create_file(const char *name) {
             fs_rootdir->entries[i].file_size       = 0;
             fs_rootdir->entries[i].first_data_block = (uint32_t)block;
             fs_rootdir->entries[i].is_used         = 1;
+            fs_sync_meta();
             return 0;
         }
     }
@@ -134,6 +163,7 @@ int fs_delete_file(const char *name) {
             strcmp(fs_rootdir->entries[i].name, name) == 0) {
             fs_mark_block_free(fs_rootdir->entries[i].first_data_block - fs_sb->first_data_block);
             fs_rootdir->entries[i].is_used = 0;
+            fs_sync_meta();
             return 0;
         }
     }
@@ -176,6 +206,9 @@ int fs_write_file(const char *name, const void *buf, uint32_t size) {
     for (uint32_t i = 0; i < blocks_needed; i++)
         fs_write_block(entry->first_data_block + i, (uint8_t*)buf + i * BLOCK_SIZE);
     entry->file_size = size;
+    for (uint32_t i = 0; i < blocks_needed; i++)
+        fs_sync_block(entry->first_data_block + i);
+    fs_sync_meta();
     return size;
 }
 

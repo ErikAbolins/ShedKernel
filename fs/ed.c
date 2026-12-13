@@ -68,8 +68,7 @@ void editorSave(void) {
     if (!fs_find_file(E.filename)) fs_create_file(E.filename);
     DirEntry *entry = fs_find_file(E.filename);
     if (!entry) return;
-    fs_write_block(entry->first_data_block, buf);
-    entry->file_size = (uint32_t)pos;
+	fs_write_file(E.filename, buf, (uint32_t)pos);
     E.dirty = 0;
 }
 

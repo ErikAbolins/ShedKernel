@@ -3,6 +3,8 @@
 
 CMakeFiles/kernel.elf.dir/drivers/atapio.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.c
+ /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint-gcc.h
+ /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h
  /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.h
 
 CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o
@@ -30,6 +32,7 @@ CMakeFiles/kernel.elf.dir/fs/easyfs.c.o
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stddef.h
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint-gcc.h
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h
+ /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.h
  /mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.h
  /mnt/c/Users/Erik/Documents/OSAttempt/fs/fs_config.h
  /mnt/c/Users/Erik/Documents/OSAttempt/fs/fs_types.h
@@ -76,6 +79,7 @@ CMakeFiles/kernel.elf.dir/kernel/kernel.c.o
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stddef.h
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint-gcc.h
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h
+ /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.h
  /mnt/c/Users/Erik/Documents/OSAttempt/drivers/kbd_driver.h
  /mnt/c/Users/Erik/Documents/OSAttempt/drivers/vga13.h
  /mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.h
