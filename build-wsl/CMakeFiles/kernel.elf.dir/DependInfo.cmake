@@ -9,6 +9,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/boot.asm" "CMakeFiles/kernel.elf.dir/kernel/boot.asm.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/boot.asm.o.d"
+  "/mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.c" "CMakeFiles/kernel.elf.dir/drivers/atapio.c.o" "gcc" "CMakeFiles/kernel.elf.dir/drivers/atapio.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/drivers/kbd_driver.c" "CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o" "gcc" "CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/drivers/vga13.c" "CMakeFiles/kernel.elf.dir/drivers/vga13.c.o" "gcc" "CMakeFiles/kernel.elf.dir/drivers/vga13.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.c" "CMakeFiles/kernel.elf.dir/fs/easyfs.c.o" "gcc" "CMakeFiles/kernel.elf.dir/fs/easyfs.c.o.d"

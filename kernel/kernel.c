@@ -17,7 +17,9 @@
 
 /* Forward-declare port I/O so serial helpers can use them */
 extern char read_port(unsigned short port);
+extern unsigned short read_port16(unsigned short port);
 extern void write_port(unsigned short port, unsigned char data);
+extern void write_port16(unsigned short port, unsigned short data);
 
 /* =========================================================
  * Serial debug (COM1) — works regardless of display mode
@@ -527,6 +529,66 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
  * kernel_main
  * ========================================================= */
 
+
+static void ata_read_sector0(uint16_t *buf)
+{
+	uint8_t status;
+
+	do {
+		status = read_port(0x1F7);
+	} while (status & 0x80);
+
+	write_port(0x1F6, 0xE0);
+	write_port(0x1F2, 1);
+	write_port(0x1F3, 0);
+	write_port(0x1F4, 0);
+	write_port(0x1F5, 0);
+	write_port(0x1F7, 0x20);
+
+	do {
+		status = read_port(0x1F7);
+	} while ((status & 0x80) || !(status & 0x08));
+
+	for (int i = 0; i < 256; i++) {
+		buf[i] = read_port16(0x1F0);
+	}
+}
+
+
+static void ata_write_sector0(const uint16_t *buf)
+{
+    uint8_t status;
+
+    do {
+        status = read_port(0x1F7);
+    } while (status & 0x80);  // Wait while busy
+
+    write_port(0x1F6, 0xE0);
+    write_port(0x1F2, 1);
+    write_port(0x1F3, 0);
+    write_port(0x1F4, 0);
+    write_port(0x1F5, 0);
+    write_port(0x1F7, 0x30);
+
+    do {
+        status = read_port(0x1F7);
+    } while ((status & 0x80) || !(status & 0x08));
+
+    for (int i = 0; i < 256; i++) {
+        write_port16(0x1F0, buf[i]);
+    }
+
+    do {
+        status = read_port(0x1F7);
+    } while (status & 0x80);
+
+    write_port(0x1F7, 0xE7);
+
+    do {
+        status = read_port(0x1F7);
+    } while (status & 0x80);
+}
+
 static void copy_binary(u8 *dst, char *start, char *end)
 {
     int i = 0;
@@ -661,6 +723,13 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     serial_print("[20] heap init done\n");
     fs_init();
     serial_print("[21] fs init done\n");
+	static uint16_t msg[256] = {0};
+	const char text[] = "ATA WRITE TEST";
+	uint8_t *bytes = (uint8_t *) msg;
+	for(size_t i = 0; i < sizeof(text); i++) bytes[i] = (uint8_t)text[i];
+	static uint16_t buf[256];
+	ata_read_sector0(buf);
+	serial_print((char*)buf);
     serial_print("[22] pre-clear: pitch=");
     serial_hex(fb_pitch);
     serial_print(" w=");

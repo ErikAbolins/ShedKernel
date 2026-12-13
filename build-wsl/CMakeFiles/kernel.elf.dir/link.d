@@ -14,7 +14,8 @@ kernel.elf: \
   CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o \
   CMakeFiles/kernel.elf.dir/drivers/vga13.c.o \
   CMakeFiles/kernel.elf.dir/fs/easyfs.c.o \
-  CMakeFiles/kernel.elf.dir/fs/ed.c.o
+  CMakeFiles/kernel.elf.dir/fs/ed.c.o \
+  CMakeFiles/kernel.elf.dir/drivers/atapio.c.o
 
 /mnt/c/Users/Erik/Documents/OSAttempt/linker/linker.ld:
 
@@ -47,3 +48,5 @@ CMakeFiles/kernel.elf.dir/drivers/vga13.c.o:
 CMakeFiles/kernel.elf.dir/fs/easyfs.c.o:
 
 CMakeFiles/kernel.elf.dir/fs/ed.c.o:
+
+CMakeFiles/kernel.elf.dir/drivers/atapio.c.o:

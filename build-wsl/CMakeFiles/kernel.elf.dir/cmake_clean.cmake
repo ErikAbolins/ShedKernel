@@ -1,5 +1,7 @@
 file(REMOVE_RECURSE
   "CMakeFiles/kernel.elf.dir/link.d"
+  "CMakeFiles/kernel.elf.dir/drivers/atapio.c.o"
+  "CMakeFiles/kernel.elf.dir/drivers/atapio.c.o.d"
   "CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o"
   "CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o.d"
   "CMakeFiles/kernel.elf.dir/drivers/vga13.c.o"

@@ -194,6 +194,30 @@ iso/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/iso.dir/build.make CMakeFiles/iso.dir/build
 .PHONY : iso/fast
 
+drivers/atapio.o: drivers/atapio.c.o
+.PHONY : drivers/atapio.o
+
+# target to build an object file
+drivers/atapio.c.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/drivers/atapio.c.o
+.PHONY : drivers/atapio.c.o
+
+drivers/atapio.i: drivers/atapio.c.i
+.PHONY : drivers/atapio.i
+
+# target to preprocess a source file
+drivers/atapio.c.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/drivers/atapio.c.i
+.PHONY : drivers/atapio.c.i
+
+drivers/atapio.s: drivers/atapio.c.s
+.PHONY : drivers/atapio.s
+
+# target to generate assembly for a file
+drivers/atapio.c.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/drivers/atapio.c.s
+.PHONY : drivers/atapio.c.s
+
 drivers/kbd_driver.o: drivers/kbd_driver.c.o
 .PHONY : drivers/kbd_driver.o
 
@@ -456,6 +480,9 @@ help:
 	@echo "... user_shell_binary"
 	@echo "... user_terminal_binary"
 	@echo "... kernel.elf"
+	@echo "... drivers/atapio.o"
+	@echo "... drivers/atapio.i"
+	@echo "... drivers/atapio.s"
 	@echo "... drivers/kbd_driver.o"
 	@echo "... drivers/kbd_driver.i"
 	@echo "... drivers/kbd_driver.s"

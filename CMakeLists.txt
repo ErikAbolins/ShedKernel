@@ -115,6 +115,8 @@ add_executable(kernel.elf
         fs/ed.c
         fs/ed.h
         user/font8x8.h
+        drivers/atapio.c
+        drivers/atapio.h
 )
 
 add_dependencies(kernel.elf user_binary)
