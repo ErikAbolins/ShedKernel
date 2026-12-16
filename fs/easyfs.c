@@ -84,6 +84,31 @@ void fs_read_block(uint32_t block, void *buf) {
 }
 
 
+static uint32_t blocks_for(uint32_t size) {
+    uint32_t blocks = size / BLOCK_SIZE + (size % BLOCK_SIZE != 0);
+    return blocks == 0 ? 1 : blocks;
+}
+
+
+int fs_alloc_run(uint32_t n) {
+    uint32_t run = 0;
+
+    for (uint32_t i = 0; i < fs_sb->num_data_blocks; i++) {
+        if (fs_block_is_free(i)) {
+            run++;
+        } else {
+           run = 0;
+        }
+
+        if (run == n) {
+            uint32_t start = (i + 1 - n);
+            for (uint32_t j = 0; j < n; j++) fs_mark_block_used(start + j);
+            return (int)(fs_sb->first_data_block + start);
+        }
+    }
+    return -1;
+}
+
 
 bool fs_block_is_free(uint32_t block) {
     if (block >= fs_sb->num_data_blocks) return false;
@@ -161,7 +186,9 @@ int fs_delete_file(const char *name) {
     for (int i = 0; i < MAX_DIR_ENTRIES; i++) {
         if (fs_rootdir->entries[i].is_used &&
             strcmp(fs_rootdir->entries[i].name, name) == 0) {
-            fs_mark_block_free(fs_rootdir->entries[i].first_data_block - fs_sb->first_data_block);
+            uint32_t start = fs_rootdir->entries[i].first_data_block - fs_sb->first_data_block;
+            uint32_t blocks = blocks_for(fs_rootdir->entries[i].file_size);
+            for (uint32_t j = 0; j < blocks; j++) fs_mark_block_free(start + j);
             fs_rootdir->entries[i].is_used = 0;
             fs_sync_meta();
             return 0;
@@ -190,7 +217,6 @@ int fs_read_file(const char *name, void *buf, uint32_t size) {
     if (!entry) return -1;
 
     uint32_t n = entry->file_size < size ? entry->file_size : size;
-    if (n > BLOCK_SIZE) n = BLOCK_SIZE;
 
     const uint8_t *src = fs_disk + entry->first_data_block * BLOCK_SIZE;
     for (uint32_t i = 0; i < n; i++)
@@ -202,15 +228,32 @@ int fs_read_file(const char *name, void *buf, uint32_t size) {
 int fs_write_file(const char *name, const void *buf, uint32_t size) {
     DirEntry *entry = fs_find_file(name);
     if (!entry) return -1;
-    uint32_t blocks_needed = size / BLOCK_SIZE + 1;
+
+    uint32_t have = blocks_for(entry->file_size);
+    uint32_t need = blocks_for(size);
+
+    if (need > have) {
+        int fresh = fs_alloc_run(need);
+        if (fresh < 0) return -1;
+
+        uint32_t start = entry->first_data_block - fs_sb->first_data_block;
+        for (uint32_t j = 0; j < have; j++) fs_mark_block_free(start + j);
+
+        entry->first_data_block = (uint32_t)fresh;
+    }
+
+    uint32_t blocks_needed = need;
     for (uint32_t i = 0; i < blocks_needed; i++)
-        fs_write_block(entry->first_data_block + i, (uint8_t*)buf + i * BLOCK_SIZE);
+        fs_write_block(entry->first_data_block + i,
+                       (uint8_t *)buf + i * BLOCK_SIZE);
+
     entry->file_size = size;
     for (uint32_t i = 0; i < blocks_needed; i++)
         fs_sync_block(entry->first_data_block + i);
     fs_sync_meta();
     return size;
 }
+
 
 int fs_list_to_buf(char *out, int max) {
     int len = 0;

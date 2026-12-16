@@ -233,7 +233,7 @@ static int tokenise(char *line, char **argv)
 static void cmd_help(void)
 {
     term_print("ShedKernel Terminal\n");
-    term_print("Commands: help  ls  touch <f>  del <f>  cat <f>  clear  exit\n");
+    term_print("Commands: help  ls  touch <f>  del <f>  cat <f>  clear  exit  edit\n");
 }
 
 static void cmd_ls(void)
@@ -327,6 +327,9 @@ static void shell_loop(void)
                 cmd_clear();
             }
         }
+		else if(strcmp(argv[0], "run") == 0) {
+			asm volatile("int $0x80" : : "a"(13U) : "memory");
+		}
         else {
             term_print("unknown command: ");
             term_print(argv[0]);

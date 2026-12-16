@@ -32,7 +32,9 @@ static u32               next_free_page = 0;
 
 void paging_alloc_init(void)
 {
-    next_free_page = ((u32)&kernel_end + 0xFFF) & ~0xFFF;
+    u32 start = ((u32)&kernel_end + 0xFFF) & ~0xFFF;
+    if (start < 0x100000) start = 0x100000;
+    next_free_page = start;
 }
 
 u32 alloc_page_frame(void)

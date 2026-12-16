@@ -16,6 +16,14 @@ align 4
     dd 480
     dd 32
 
+section .data
+isr_table:
+%assign i 0
+%rep 32
+    dd isr %+ i
+%assign i i+1
+%endrep
+
 section .text
 global _start
 global kbd_handler
@@ -26,6 +34,7 @@ global write_port16
 global load_idt
 global timer_handler
 global syscall_handler
+global isr_table
 
 extern kernel_main
 extern kbd_handler_main
@@ -35,8 +44,62 @@ extern bss_end
 extern syscall_dispatch
 extern kernel_esp_save
 extern exit_requested
-extern lsh_loop
+extern jump_to_terminal
+extern exception_handler_main
 
+%macro ISR_NOERR 1
+isr%1:
+    push dword 0
+    push dword %1
+    jmp isr_common
+%endmacro
+
+%macro ISR_ERR 1
+isr%1:
+    push dword %1
+    jmp isr_common
+%endmacro
+
+ISR_NOERR 0
+ISR_NOERR 1
+ISR_NOERR 2
+ISR_NOERR 3
+ISR_NOERR 4
+ISR_NOERR 5
+ISR_NOERR 6
+ISR_NOERR 7
+ISR_ERR   8
+ISR_NOERR 9
+ISR_ERR   10
+ISR_ERR   11
+ISR_ERR   12
+ISR_ERR   13
+ISR_ERR   14
+ISR_NOERR 15
+ISR_NOERR 16
+ISR_ERR   17
+ISR_NOERR 18
+ISR_NOERR 19
+ISR_NOERR 20
+ISR_ERR   21
+ISR_NOERR 22
+ISR_NOERR 23
+ISR_NOERR 24
+ISR_NOERR 25
+ISR_NOERR 26
+ISR_NOERR 27
+ISR_NOERR 28
+ISR_ERR   29
+ISR_ERR   30
+ISR_NOERR 31
+
+isr_common:
+    cld
+    call exception_handler_main
+.hang:
+    cli
+    hlt
+    jmp .hang
 
 read_port:
     mov edx, [esp + 4]
@@ -59,7 +122,6 @@ write_port16:
     mov ax, [esp + 8]
     out dx, ax
     ret
-
 
 load_idt:
     mov edx, [esp + 4]
@@ -87,8 +149,10 @@ syscall_handler:
     mov fs, ax
     mov gs, ax
     pop eax
+
+    cld
     pusha
-    sti                   ; re-enable interrupts so kbd IRQ can fire during syscall
+    sti                   ; Re-enable interrupts during the syscall
     mov eax, [esp + 28]   ; syscall number
     mov ebx, [esp + 16]   ; arg1
     mov ecx, [esp + 24]   ; arg2
@@ -106,7 +170,8 @@ syscall_handler:
     jnz .do_exit
 
     popa
-    ; restore user data segments before returning to ring 3
+
+    ; Restore user data segments before returning to ring 3
     push eax
     mov ax, 0x2B
     mov ds, ax
@@ -124,20 +189,21 @@ syscall_handler:
     mov fs, ax
     mov gs, ax
     mov esp, [kernel_esp_save]
-    call lsh_loop
+    call jump_to_terminal
     hlt
-
 
 _start:
     cli
-    mov esp, 0x90000   ; stack first
-    push ebx               ; arg2: multiboot info ptr
-    push eax               ; arg1: multiboot magic (GRUB puts 0x2BADB002 in eax)
+    mov esp, 0x90000       ; Initial stack
 
-    ;zero BSS
+    push ebx               ; arg2: Multiboot info pointer
+    push eax               ; arg1: Multiboot magic
+
+    ; Zero BSS. rep stosd counts dwords, not bytes.
     mov edi, bss_start
     mov ecx, bss_end
     sub ecx, edi
+    shr ecx, 2
     xor eax, eax
     rep stosd
 
@@ -145,5 +211,6 @@ _start:
     hlt
 
 section .bss
+align 16
 resb 8192
 stack_space:

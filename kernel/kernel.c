@@ -20,6 +20,8 @@
 extern char read_port(unsigned short port);
 extern void write_port(unsigned short port, unsigned char data);
 
+void jump_to_terminal(void);
+
 /* =========================================================
  * Serial debug (COM1) — works regardless of display mode
  * ========================================================= */
@@ -45,6 +47,30 @@ static void serial_hex(unsigned int val)
     for (int i = 28; i >= 0; i -= 4)
         serial_write(hex[(val >> i) & 0xF]);
 }
+
+void exception_handler_main(u32 vec, u32 err, u32 eip, u32 cs, u32 eflags)
+{
+	serial_print("\n*** EXCEPTION vec="); serial_hex(vec);
+	serial_print(" err="); serial_hex(err);
+	serial_print(" eip="); serial_hex(eip);
+	serial_print(" cs=");  serial_hex(cs);
+
+	if(vec == 14)
+	{
+		u32 cr2;
+		asm volatile("mov %%cr2, %0" : "=r"(cr2));
+		serial_print(" cr2="); serial_hex(cr2);
+	}
+	if ((cs & 3) == 3)
+	{
+		serial_print("\nuser program crashed, returing to terminal");
+		asm volatile("sti");
+		jump_to_terminal();
+	}
+	serial_print("\n");
+	while (1) asm volatile("cli; hlt");
+}
+
 
 /* =========================================================
  * Multiboot info struct (partial — only fields we need)
@@ -250,14 +276,14 @@ void init_paging(void)
     );
 }
 
-void map_user_page(u32 virt, u32 phys)
+int map_user_page(u32 virt, u32 phys)
 {
     u32 dir_idx   = virt >> 22;
     u32 table_idx = (virt >> 12) & 0x3FF;
 
     if (!(page_directory[dir_idx] & PAGE_PRESENT)) {
         u32 new_table = alloc_page_frame();
-        /* Zero the new page table — without this, garbage entries cause faults */
+		if(!new_table || new_table >= 0x800000) return -1;
         u32 *t = (u32*)new_table;
         for (int i = 0; i < 1024; i++) t[i] = 0;
         page_directory[dir_idx] = new_table | PAGE_PRESENT | PAGE_WRITE | PAGE_USER;
@@ -265,7 +291,12 @@ void map_user_page(u32 virt, u32 phys)
 
     u32 *table = (u32*)(page_directory[dir_idx] & ~0xFFF);
     table[table_idx] = phys | PAGE_PRESENT | PAGE_WRITE | PAGE_USER;
+
+    asm volatile("invlpg (%0)" : : "r"(virt) : "memory");
+
+    return 0;
 }
+
 
 
 /* =========================================================
@@ -285,7 +316,7 @@ void init_gdt_descriptor(u32 base, u32 limite, u8 acces, u8 other, struct GDT_en
 
 void gdt_init(void)
 {
-    default_tss.io_map = 0x00;
+    default_tss.io_map = sizeof(default_tss);
     default_tss.esp0   = 0x8FFFC;  /* kernel stack top — safe region below page tables */
     default_tss.ss0    = 0x10;
 
@@ -293,11 +324,11 @@ void gdt_init(void)
     init_gdt_descriptor(0x0,             0x0,     0x00, 0x00, &kgdt[0]); /* null        */
     init_gdt_descriptor(0x0,             0xFFFFF, 0x9B, 0x0D, &kgdt[1]); /* kernel code */
     init_gdt_descriptor(0x0,             0xFFFFF, 0x93, 0x0D, &kgdt[2]); /* kernel data */
-    init_gdt_descriptor(0x0,             0x0,     0x97, 0x0D, &kgdt[3]); /* kernel stack */
-    init_gdt_descriptor(0x0,             0xFFFFF, 0xFF, 0x0D, &kgdt[4]); /* user code   */
+    init_gdt_descriptor(0x0,             0xFFFFF, 0x93, 0x0D, &kgdt[3]); /* kernel stack */
+    init_gdt_descriptor(0x0,             0xFFFFF, 0xFA, 0x0D, &kgdt[4]); /* user code   */
     init_gdt_descriptor(0x0,             0xFFFFF, 0xF3, 0x0D, &kgdt[5]); /* user data   */
-    init_gdt_descriptor(0x0,             0xFFFFF, 0xF7, 0x0D, &kgdt[6]); /* user stack  */
-    init_gdt_descriptor((u32)&default_tss, 0x67,  0xE9, 0x00, &kgdt[7]); /* TSS         */
+    init_gdt_descriptor(0x0,             0xFFFFF, 0xF3, 0x0D, &kgdt[6]); /* user stack  */
+    init_gdt_descriptor((u32)&default_tss, 0x67,  0x89, 0x00, &kgdt[7]); /* TSS         */
 
     kgdtr.limite = sizeof(kgdt) - 1;
     kgdtr.base   = GDTBASE;
@@ -328,6 +359,7 @@ void gdt_init(void)
 void idt_init(void)
 {
     extern void syscall_handler(void);
+	extern u32 isr_table[];
 
     unsigned long keyboard_address = (unsigned long)kbd_handler;
     IDT[0x21].offset_lowerbits  = keyboard_address & 0xffff;
@@ -346,8 +378,19 @@ void idt_init(void)
     IDT[0x80].offset_lowerbits  = ((u32)syscall_handler) & 0xffff;
     IDT[0x80].selector          = KERNEL_CODE_SEGMENT_OFFSET;
     IDT[0x80].zero              = 0;
-    IDT[0x80].type_attr         = 0xEF;
+    IDT[0x80].type_attr         = 0xEE;
     IDT[0x80].offset_higherbits = ((u32)syscall_handler >> 16);
+
+	for (int i = 0; i < 32; i++)
+	{
+		u32 addr = isr_table[i];
+		IDT[i].offset_lowerbits = addr & 0xffff;
+		IDT[i].selector			= KERNEL_CODE_SEGMENT_OFFSET;
+		IDT[i].zero				= 0;
+		IDT[i].type_attr 		= INTERRUPT_GATE;
+		IDT[i].offset_higherbits = (addr >> 16);
+	}
+
 
     /* PIC initialisation (8259A) */
     write_port(0x20, 0x11);
@@ -474,6 +517,12 @@ void jump_to_shell(void)
     );
 }
 
+static void zero_region(u8 *ptr, int bytes)
+{
+    for (int i = 0; i < bytes; i++)
+        ptr[i] = 0;
+}
+
 
 /* =========================================================
  * Syscall dispatch
@@ -483,7 +532,7 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 {
     switch (syscall_num) {
         case 0:  exit_requested = 1;                              return 0;
-        case 1:  kprintf("%s", (char*)arg1);                      return 0;
+        case 1:  /*kprintf("%s", (char*)arg1);*/ serial_print((char*)arg1);                      return 0;
         case 2:  return (u32)kbd_getchar();
         case 3:  return (u32)malloc((size_t)arg1);
         case 4:  mem_free((void*)arg1);                           return 0;
@@ -501,15 +550,39 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
             return 0;
         case 11: clear_screen();                                  return 0;
         case 12: {
-            static u32 user_heap_ptr = 0xE0000000;
-            u32 old     = user_heap_ptr;
-            u32 new_ptr = old + arg1;
-            for (u32 addr = old & ~0xFFF; addr < new_ptr; addr += 0x1000)
-                map_user_page(addr, alloc_page_frame());
-            user_heap_ptr = new_ptr;
-            return old;
+			#define PAGE_SIZE 0x1000
+
+    		static u32 user_heap_ptr = 0xE0000000;
+    		static u32 user_heap_mapped_end = 0xE0000000;
+
+			u32 old = user_heap_ptr;
+
+			if (arg1 > 0xFFFFFFFF - old) return -1;
+
+			u32 new_ptr = old + arg1;
+
+			if (new_ptr > 0xF0000000) return -1;
+
+			u32 required_end = (new_ptr + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+
+			for(u32 addr = user_heap_mapped_end; addr < required_end; addr += PAGE_SIZE)
+			{
+				u32 frame = alloc_page_frame();
+				if (!map_user_page(addr, frame) < 0) return -1;
+				map_user_page(addr, frame);
+				user_heap_mapped_end = addr + PAGE_SIZE;
+			}
+
+			user_heap_ptr = new_ptr;
+			user_heap_mapped_end = required_end;
+			return old;
         }
-        case 13: jump_to_editor();                                return 0;
+        case 13:
+			const u32 size = 12 * 4096;
+			zero_region((u8*)0x70000000, size);
+			if (fs_read_file("editor",(void*)0x70000000, size) <= 0) return -1;
+			jump_to_editor();
+        	return 0;
         case 14: kvga_write_char((int)arg1, (int)arg2, (char)(arg3 & 0xFF), (uint8_t)(arg3 >> 8)); return 0;
         case 15: kvga_set_cursor((int)arg1, (int)arg2);           return 0;
         case 16: kvga_clear_to_eol((int)arg1, (int)arg2);         return 0;
@@ -528,18 +601,18 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
  * kernel_main
  * ========================================================= */
 
-static void copy_binary(u8 *dst, char *start, char *end)
+static void copy_binary(u8 *dst, char *start, char *end, u32 max)
 {
-    int i = 0;
-    while (start < end)
-        dst[i++] = *start++;
+	u32 len = end - start;
+
+	if (len > max) {
+		serial_print("binary too big for its page!\n");
+		while (1) asm volatile("cli; hlt");
+	}
+
+	for (u32 i = 0; i < len; i++) dst[i] = start[i];
 }
 
-static void zero_region(u8 *ptr, int bytes)
-{
-    for (int i = 0; i < bytes; i++)
-        ptr[i] = 0;
-}
 
 
 void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
@@ -576,6 +649,7 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     serial_print("[5] gdt_init done\n");
 
     paging_alloc_init();
+	serial_print("kernel_end="); serial_hex((u32)&kernel_end); serial_print("\n");
     serial_print("[6] paging_alloc_init done\n");
 
     init_paging();
@@ -615,13 +689,13 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
         map_user_page(0x50000000 + p * 0x1000, alloc_page_frame());
     map_user_page(0x51000000, alloc_page_frame());
     zero_region((u8*)0x50000000, 8 * 4096);
-    copy_binary((u8*)0x50000000, _binary_user_terminal_flat_start, _binary_user_terminal_flat_end);
+    copy_binary((u8*)0x50000000, _binary_user_terminal_flat_start, _binary_user_terminal_flat_end, 8 * 4096);
     serial_print("[11b] terminal mapped\n");
 
     /* --- User test binary @ 0xA0000000 --- */
     map_user_page(0xA0000000, alloc_page_frame());
     map_user_page(0xB0000000, alloc_page_frame());
-    copy_binary((u8*)0xA0000000, _binary_user_flat_start, _binary_user_flat_end);
+    copy_binary((u8*)0xA0000000, _binary_user_flat_start, _binary_user_flat_end, 4096);
     serial_print("[12] user binary mapped\n");
 
     /* --- Shared IPC page @ 0xF0000000 --- */
@@ -634,7 +708,6 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
         map_user_page(0x70000000 + p * 0x1000, alloc_page_frame());
     map_user_page(0x71000000, alloc_page_frame());
     zero_region((u8*)0x70000000, 12 * 4096);
-    copy_binary((u8*)0x70000000, _binary_user_editor_flat_start, _binary_user_editor_flat_end);
     serial_print("[14] editor mapped\n");
 
     /* --- Shell binary @ 0xC0000000 --- */
@@ -642,7 +715,7 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
         map_user_page(0xC0000000 + p * 0x1000, alloc_page_frame());
     map_user_page(0xD0000000, alloc_page_frame());
     zero_region((u8*)0xC0000000, 12 * 4096);
-    copy_binary((u8*)0xC0000000, _binary_user_shell_flat_start, _binary_user_shell_flat_end);
+    copy_binary((u8*)0xC0000000, _binary_user_shell_flat_start, _binary_user_shell_flat_end, 12 * 4096);
     serial_print("[15] shell mapped\n");
 
     /* --- Hardware init --- */
@@ -661,6 +734,14 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     init_dynamic_mem();
     serial_print("[20] heap init done\n");
     fs_init();
+    fs_create_file("editor");
+    uint32_t size = _binary_user_editor_flat_end - _binary_user_editor_flat_start;
+	if (size > 12 * 4096)
+	{
+		serial_print("binary too big for its pages\n");
+		while (1) asm volatile("cli; hlt");
+	}
+    fs_write_file("editor", _binary_user_editor_flat_start, size);
     serial_print("[21] fs init done\n");
     serial_print("[22] pre-clear: pitch=");
     serial_hex(fb_pitch);

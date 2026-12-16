@@ -25,6 +25,8 @@ bool fs_block_is_free(uint32_t block);
 bool fs_mark_block_used(uint32_t block);
 bool fs_mark_block_free(uint32_t block);
 int  fs_alloc_block(void);   /* returns block number or -1 */
+int fs_alloc_run(uint32_t n);
+static uint32_t blocks_for(uint32_t size);
 
 /* directory ops */
 int  fs_create_file(const char *name);
