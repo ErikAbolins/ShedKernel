@@ -102,6 +102,8 @@ add_executable(kernel.elf
         kernel/string.h
         kernel/Shell.c
         kernel/Shell.h
+        kernel/proc.c
+        kernel/proc.h
         drivers/kbd_driver.c
         drivers/kbd_driver.h
         drivers/keyboard_map.h

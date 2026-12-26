@@ -418,6 +418,30 @@ kernel/mm.c.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/kernel/mm.c.s
 .PHONY : kernel/mm.c.s
 
+kernel/proc.o: kernel/proc.c.o
+.PHONY : kernel/proc.o
+
+# target to build an object file
+kernel/proc.c.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/kernel/proc.c.o
+.PHONY : kernel/proc.c.o
+
+kernel/proc.i: kernel/proc.c.i
+.PHONY : kernel/proc.i
+
+# target to preprocess a source file
+kernel/proc.c.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/kernel/proc.c.i
+.PHONY : kernel/proc.c.i
+
+kernel/proc.s: kernel/proc.c.s
+.PHONY : kernel/proc.s
+
+# target to generate assembly for a file
+kernel/proc.c.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/kernel.elf.dir/build.make CMakeFiles/kernel.elf.dir/kernel/proc.c.s
+.PHONY : kernel/proc.c.s
+
 kernel/string.o: kernel/string.c.o
 .PHONY : kernel/string.o
 
@@ -508,6 +532,9 @@ help:
 	@echo "... kernel/mm.o"
 	@echo "... kernel/mm.i"
 	@echo "... kernel/mm.s"
+	@echo "... kernel/proc.o"
+	@echo "... kernel/proc.i"
+	@echo "... kernel/proc.s"
 	@echo "... kernel/string.o"
 	@echo "... kernel/string.i"
 	@echo "... kernel/string.s"

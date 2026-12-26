@@ -12,6 +12,32 @@ static inline char sys_getchar() {
     return (char)c;
 }
 
+static inline int sys_poll_key() {
+    int c;
+    asm volatile("mov $21, %%eax\n int $0x80\n mov %%eax, %0\n"
+        : "=r"(c) : : "eax");
+    return (int)c;
+}
+
+static inline unsigned int sys_ticks() {
+    unsigned int c;
+    asm volatile("mov $22, %%eax\n int $0x80\n mov %%eax, %0\n"
+        : "=r"(c) : : "eax");
+    return (unsigned int)c;
+}
+
+static inline unsigned int sys_mouse(void)
+{
+    unsigned int v;
+    asm volatile(
+        "mov $23, %%eax\n"
+        "int $0x80\n"
+        "mov %%eax, %0\n"
+        : "=r"(v)
+        :
+        : "eax", "memory");
+    return v;
+}
 static inline void sys_ls() {
     asm volatile("mov $5, %%eax\n int $0x80\n" : : : "eax");
 }

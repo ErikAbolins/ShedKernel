@@ -44,12 +44,19 @@ int kbd_getchar(void) {
     return c;
 }
 
+int kbd_poll(void) {
+    if (kbd_buf_read == kbd_buf_write) return -1;
+    int c = kbd_buf[kbd_buf_read];
+    kbd_buf_read = (kbd_buf_read + 1) % KBD_BUF_SIZE;
+    return c;
+}
+
 static void kbd_reset(void) { }
 
 int kbd_init(void) {
     if (state.initialized) return DRIVER_OK;
     kbd_reset();
-    write_port(0x21, 0xFD);
+    write_port(0x21, read_port(0x21) & ~0x02);
     state.initialized = 1;
     state.enabled = 0;
     return DRIVER_OK;

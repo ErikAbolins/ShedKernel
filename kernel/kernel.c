@@ -14,11 +14,13 @@
 #include "ed.h"
 #include "vga13.h"
 #include "atapio.h"
+#include "proc.h"
 
 
 /* Forward-declare port I/O so serial helpers can use them */
 extern char read_port(unsigned short port);
 extern void write_port(unsigned short port, unsigned char data);
+
 
 void jump_to_terminal(void);
 
@@ -132,6 +134,7 @@ uint8_t  fb_bpp        = 0;
 #define PAGE_USER       (1 << 2)
 
 
+
 /* =========================================================
  * Type aliases
  * ========================================================= */
@@ -139,6 +142,7 @@ uint8_t  fb_bpp        = 0;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+
 
 
 /* =========================================================
@@ -149,6 +153,7 @@ typedef unsigned int   u32;
 extern void  load_idt(unsigned long *idt_ptr);
 extern void  kbd_handler(void);
 extern void  timer_handler(void);
+extern void  mouse_handler(void);
 extern u32   kernel_end;
 
 extern char _binary_user_flat_start[];
@@ -208,6 +213,11 @@ struct tss {
 
 struct tss default_tss;
 
+void tss_set_kstack(u32 top)
+{
+	default_tss.esp0 = top;
+}
+
 /* Interrupt Descriptor Table entry */
 struct IDT_entry {
     u16 offset_lowerbits;
@@ -237,6 +247,16 @@ struct {
     u32 base;
 } __attribute__((packed)) kgdtr;
 
+/* =========================================================
+ * Variables
+ * ========================================================= */
+
+volatile int mouse_x = 320, mouse_y = 240;
+volatile u8  mouse_buttons = 0;
+static u8  mouse_packet[3];
+static int mouse_cycle = 0;
+static pcb_t *tb;
+static u32	 main_kesp;
 
 /* =========================================================
  * Utility
@@ -381,6 +401,13 @@ void idt_init(void)
     IDT[0x80].type_attr         = 0xEE;
     IDT[0x80].offset_higherbits = ((u32)syscall_handler >> 16);
 
+    unsigned long mouse_address = (unsigned long)mouse_handler;
+    IDT[0x2C].offset_lowerbits  = mouse_address & 0xffff;
+    IDT[0x2C].selector          = KERNEL_CODE_SEGMENT_OFFSET;
+    IDT[0x2C].zero              = 0;
+    IDT[0x2C].type_attr         = INTERRUPT_GATE;
+    IDT[0x2C].offset_higherbits = (mouse_address & 0xffff0000) >> 16;
+
 	for (int i = 0; i < 32; i++)
 	{
 		u32 addr = isr_table[i];
@@ -431,6 +458,33 @@ void timer_callback(void)
     write_port(0x20, 0x20); /* send EOI */
 }
 
+void mouse_callback(void) {
+    u8 b = read_port(0x60);
+
+    // first byte of a packet must have bit 3 set. If not, we're out of sync, so skip it
+    if (mouse_cycle == 0 && !(b & 0x08)) {
+        /* drop it */
+    } else {
+        mouse_packet[mouse_cycle++] = b;
+        if (mouse_cycle == 3) {
+            mouse_cycle = 0;
+            mouse_buttons = mouse_packet[0] & 0x07;
+            mouse_x += (signed char)mouse_packet[1];
+            mouse_y -= (signed char)mouse_packet[2];
+
+			if (mouse_x > (int)fb_width  - 1) mouse_x = fb_width  - 1;
+			if (mouse_y > (int)fb_height - 1) mouse_y = fb_height - 1;
+
+            if (mouse_x < 0)   mouse_x = 0;
+			if (mouse_y < 0)   mouse_y = 0;
+
+        }
+    }
+
+    write_port(0xA0, 0x20);
+    write_port(0x20, 0x20);
+}
+
 uint32_t uptime(void)
 {
     return jiffies / HZ;
@@ -462,59 +516,37 @@ void jump_to_userspace(void)
 
 void jump_to_editor(void)
 {
-    asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
-    asm volatile(
-        "mov $0x2B, %%ax\n"
-        "mov %%ax, %%ds\n"
-        "mov %%ax, %%es\n"
-        "mov %%ax, %%fs\n"
-        "mov %%ax, %%gs\n"
-        "push $0x33\n"
-        "push $0x71000FF0\n"
-        "pushf\n"
-        "push $0x23\n"
-        "push $0x70000000\n"
-        "iret\n"
-        : : : "eax"
-    );
+    jump_to_user(0x70000000, 0x71000FF0);
 }
 
 void jump_to_terminal(void)
 {
-    asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
-    asm volatile(
-        "mov $0x2B, %%ax\n"
-        "mov %%ax, %%ds\n"
-        "mov %%ax, %%es\n"
-        "mov %%ax, %%fs\n"
-        "mov %%ax, %%gs\n"
-        "push $0x33\n"
-        "push $0x51000FF0\n"   /* stack */
-        "pushf\n"
-        "push $0x23\n"
-        "push $0x50000000\n"   /* entry */
-        "iret\n"
-        : : : "eax"
-    );
+    jump_to_user(0x50000000, 0x51000FF0);
 }
 
 void jump_to_shell(void)
 {
-    asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
-    asm volatile(
+    jump_to_user(0xC0000000, 0xD0000FF0);
+}
+
+
+void jump_to_user(u32 entry, u32 user_stack)
+{
+	asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
+	asm volatile(
         "mov $0x2B, %%ax\n"
         "mov %%ax, %%ds\n"
         "mov %%ax, %%es\n"
         "mov %%ax, %%fs\n"
         "mov %%ax, %%gs\n"
-        "push $0x33\n"
-        "push $0xD0000FF0\n"
-        "pushf\n"
-        "push $0x23\n"
-        "push $0xC0000000\n"
-        "iret\n"
-        : : : "eax"
-    );
+		"push $0x33\n"
+		"push %1\n"
+		"pushf\n"
+		"push $0x23\n"
+		"push %0\n"
+		"iret\n"
+		: : "r"(entry), "r"(user_stack) : "eax"
+	);
 }
 
 static void zero_region(u8 *ptr, int bytes)
@@ -568,8 +600,8 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 			for(u32 addr = user_heap_mapped_end; addr < required_end; addr += PAGE_SIZE)
 			{
 				u32 frame = alloc_page_frame();
-				if (!map_user_page(addr, frame) < 0) return -1;
-				map_user_page(addr, frame);
+			    if (!frame) return -1;
+			    if (map_user_page(addr, frame) < 0) return -1;
 				user_heap_mapped_end = addr + PAGE_SIZE;
 			}
 
@@ -590,12 +622,52 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
         case 18: vga13_put_pixel((int)arg1, (int)arg2, arg3);        return 0;
         case 19: return fs_list_to_buf((char*)arg1, (int)arg2);
         case 20: editorRun((const char*)arg1);                      return 0;
+        case 21: return (u32)kbd_poll();
+        case 22: return jiffies;
+		case 23: return mouse_x | (mouse_y << 12) | (mouse_buttons << 24);
         default:
             kprintf("unknown syscall %d\n", syscall_num);
             return 0xFFFFFFFF;
     }
 }
 
+/* =========================================================
+ * PS2
+ * ========================================================= */
+static void ps2_wait_write(void) { while (read_port(0x64) & 0x02); }
+static void ps2_wait_read(void) { while (!(read_port(0x64) & 0x01)); }
+
+
+static void mouse_write(u8 b) {
+    ps2_wait_write(); write_port(0x64, 0xD4);
+    ps2_wait_write(); write_port(0x60, b);
+    ps2_wait_read(); read_port(0x60);
+}
+
+void mouse_init(void) {
+    asm volatile("cli");
+    ps2_wait_write(); write_port(0x64, 0xA8);
+
+    ps2_wait_write(); write_port(0x64, 0x20);
+    ps2_wait_read();
+    u8 cfg = read_port(0x60);
+    cfg = (cfg | 0x02) & ~0x20;
+    ps2_wait_write(); write_port(0x64, 0x60);
+    ps2_wait_write(); write_port(0x60, cfg);
+
+    mouse_write(0xF6);
+    mouse_write(0xF4);
+    asm volatile("sti");
+}
+
+
+static void task_b(void)
+{
+	for (;;) {
+		serial_print("B ");
+		yield();
+	}
+}
 
 /* =========================================================
  * kernel_main
@@ -729,6 +801,10 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     kbd_init();
     kbd_enable();
     serial_print("[19] kbd init done\n");
+    mouse_init();
+    write_port(0x21, read_port(0x21) & ~0x04);   // master
+    write_port(0xA1, read_port(0xA1) & ~0x10);   // slave
+    serial_print("[19.5] mouse init done\n");
 
     /* --- Software init --- */
     init_dynamic_mem();
@@ -752,6 +828,9 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     serial_print("\n");
     vga13_clear(0x00000000U);
     serial_print("[23] clear done, launching terminal\n");
+	pcb_t *p = proc_create(0x50000000, 0x51000FF0);
+	current = p;
+	default_tss.esp0 = current->kstack_top;
     jump_to_terminal();
 
     while (1);

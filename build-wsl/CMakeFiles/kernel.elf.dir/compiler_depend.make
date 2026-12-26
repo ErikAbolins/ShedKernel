@@ -82,6 +82,7 @@ CMakeFiles/kernel.elf.dir/kernel/kernel.c.o: /mnt/c/Users/Erik/Documents/OSAttem
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/Shell.h \
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/kprintf.h \
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h \
+  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.h \
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/time.h
 
 CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/kernel/kprintf.c \
@@ -99,6 +100,14 @@ CMakeFiles/kernel.elf.dir/kernel/mm.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/k
   /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h \
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/kprintf.h \
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h
+
+CMakeFiles/kernel.elf.dir/kernel/proc.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c \
+  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdbool.h \
+  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stddef.h \
+  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint-gcc.h \
+  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h \
+  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h \
+  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.h
 
 CMakeFiles/kernel.elf.dir/kernel/string.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/kernel/string.c \
   /mnt/c/Users/Erik/Documents/OSAttempt/kernel/string.h
@@ -121,6 +130,7 @@ kernel.elf: /mnt/c/Users/Erik/Documents/OSAttempt/linker/linker.ld \
   CMakeFiles/kernel.elf.dir/kernel/kernel.c.o \
   CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o \
   CMakeFiles/kernel.elf.dir/kernel/mm.c.o \
+  CMakeFiles/kernel.elf.dir/kernel/proc.c.o \
   CMakeFiles/kernel.elf.dir/kernel/string.c.o \
   CMakeFiles/kernel.elf.dir/kernel/time.c.o
 
@@ -149,17 +159,17 @@ CMakeFiles/kernel.elf.dir/drivers/vga13.c.o:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/kernel/time.c:
 
-/mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h:
-
-/mnt/c/Users/Erik/Documents/OSAttempt/drivers/vga13.h:
-
-/mnt/c/Users/Erik/Documents/OSAttempt/fs/ed.h:
-
 CMakeFiles/kernel.elf.dir/fs/easyfs.c.o:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/kernel/string.c:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.c:
+
+/mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h:
+
+/mnt/c/Users/Erik/Documents/OSAttempt/drivers/vga13.h:
+
+/mnt/c/Users/Erik/Documents/OSAttempt/fs/ed.h:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/drivers/kbd_driver.h:
 
@@ -195,7 +205,9 @@ CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.c:
 
-/mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.h:
+CMakeFiles/kernel.elf.dir/kernel/proc.c.o:
+
+/mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/fs/fs_types.h:
 
@@ -204,6 +216,10 @@ CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o:
 /mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.c:
 
 /mnt/c/Users/Erik/Documents/OSAttempt/kernel/kernel.c:
+
+/mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.h:
+
+/mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.h:
 
 CMakeFiles/kernel.elf.dir/drivers/atapio.c.o:
 

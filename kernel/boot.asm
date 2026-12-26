@@ -35,10 +35,13 @@ global load_idt
 global timer_handler
 global syscall_handler
 global isr_table
+global mouse_handler
+global switch_to
 
 extern kernel_main
 extern kbd_handler_main
 extern timer_callback
+extern mouse_callback
 extern bss_start
 extern bss_end
 extern syscall_dispatch
@@ -130,16 +133,43 @@ load_idt:
     ret
 
 kbd_handler:
+    cld
     pusha
     call kbd_handler_main
     popa
     iretd
 
 timer_handler:
+    cld
     pusha
     call timer_callback
     popa
     iretd
+
+mouse_handler:
+    cld
+    pusha
+    call mouse_callback
+    popa
+    iretd
+
+switch_to:
+    mov eax, [esp+4]
+    mov edx, [esp+8]
+
+    push ebp
+    push ebx
+    push esi
+    push edi
+
+    mov [eax], esp
+    mov esp, edx
+
+    pop edi
+    pop esi
+    pop ebx
+    pop ebp
+    ret
 
 syscall_handler:
     push eax

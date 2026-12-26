@@ -89,6 +89,7 @@ CMakeFiles/kernel.elf.dir/kernel/kernel.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/Shell.h
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/kprintf.h
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h
+ /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.h
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/time.h
 
 CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o
@@ -108,6 +109,15 @@ CMakeFiles/kernel.elf.dir/kernel/mm.c.o
  /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/kprintf.h
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h
+
+CMakeFiles/kernel.elf.dir/kernel/proc.c.o
+ /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c
+ /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdbool.h
+ /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stddef.h
+ /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint-gcc.h
+ /home/erik/opt/cross/lib/gcc/i686-elf/13.2.0/include/stdint.h
+ /mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.h
+ /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.h
 
 CMakeFiles/kernel.elf.dir/kernel/string.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/kernel/string.c
@@ -133,6 +143,7 @@ kernel.elf
  /mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir/kernel/kernel.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir/kernel/mm.c.o
+ /mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir/kernel/proc.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir/kernel/string.c.o
  /mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles/kernel.elf.dir/kernel/time.c.o
 

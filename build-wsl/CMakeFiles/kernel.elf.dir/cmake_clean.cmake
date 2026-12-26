@@ -20,6 +20,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o.d"
   "CMakeFiles/kernel.elf.dir/kernel/mm.c.o"
   "CMakeFiles/kernel.elf.dir/kernel/mm.c.o.d"
+  "CMakeFiles/kernel.elf.dir/kernel/proc.c.o"
+  "CMakeFiles/kernel.elf.dir/kernel/proc.c.o.d"
   "CMakeFiles/kernel.elf.dir/kernel/string.c.o"
   "CMakeFiles/kernel.elf.dir/kernel/string.c.o.d"
   "CMakeFiles/kernel.elf.dir/kernel/time.c.o"

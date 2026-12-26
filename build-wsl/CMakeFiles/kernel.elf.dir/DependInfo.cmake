@@ -18,6 +18,7 @@ set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/kernel.c" "CMakeFiles/kernel.elf.dir/kernel/kernel.c.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/kernel.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/kprintf.c" "CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/mm.c" "CMakeFiles/kernel.elf.dir/kernel/mm.c.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/mm.c.o.d"
+  "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c" "CMakeFiles/kernel.elf.dir/kernel/proc.c.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/proc.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/string.c" "CMakeFiles/kernel.elf.dir/kernel/string.c.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/string.c.o.d"
   "/mnt/c/Users/Erik/Documents/OSAttempt/kernel/time.c" "CMakeFiles/kernel.elf.dir/kernel/time.c.o" "gcc" "CMakeFiles/kernel.elf.dir/kernel/time.c.o.d"
   "" "kernel.elf" "gcc" "CMakeFiles/kernel.elf.dir/link.d"

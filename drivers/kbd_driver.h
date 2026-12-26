@@ -46,5 +46,6 @@ int  kbd_read(u8 *out);
 int  kbd_write(u8 data);
 int  kbd_getchar(void);
 void kbd_handler_main(void);
+int kbd_poll(void);
 
 #endif /* KBD_DRIVER_H */

@@ -162,10 +162,24 @@ CMakeFiles/kernel.elf.dir/kernel/Shell.c.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/kernel.elf.dir/kernel/Shell.c.s"
 	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /mnt/c/Users/Erik/Documents/OSAttempt/kernel/Shell.c -o CMakeFiles/kernel.elf.dir/kernel/Shell.c.s
 
+CMakeFiles/kernel.elf.dir/kernel/proc.c.o: CMakeFiles/kernel.elf.dir/flags.make
+CMakeFiles/kernel.elf.dir/kernel/proc.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c
+CMakeFiles/kernel.elf.dir/kernel/proc.c.o: CMakeFiles/kernel.elf.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building C object CMakeFiles/kernel.elf.dir/kernel/proc.c.o"
+	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/kernel.elf.dir/kernel/proc.c.o -MF CMakeFiles/kernel.elf.dir/kernel/proc.c.o.d -o CMakeFiles/kernel.elf.dir/kernel/proc.c.o -c /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c
+
+CMakeFiles/kernel.elf.dir/kernel/proc.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/kernel.elf.dir/kernel/proc.c.i"
+	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c > CMakeFiles/kernel.elf.dir/kernel/proc.c.i
+
+CMakeFiles/kernel.elf.dir/kernel/proc.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/kernel.elf.dir/kernel/proc.c.s"
+	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /mnt/c/Users/Erik/Documents/OSAttempt/kernel/proc.c -o CMakeFiles/kernel.elf.dir/kernel/proc.c.s
+
 CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o: CMakeFiles/kernel.elf.dir/flags.make
 CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/drivers/kbd_driver.c
 CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o: CMakeFiles/kernel.elf.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building C object CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building C object CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o"
 	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o -MF CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o.d -o CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o -c /mnt/c/Users/Erik/Documents/OSAttempt/drivers/kbd_driver.c
 
 CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.i: cmake_force
@@ -179,7 +193,7 @@ CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.s: cmake_force
 CMakeFiles/kernel.elf.dir/drivers/vga13.c.o: CMakeFiles/kernel.elf.dir/flags.make
 CMakeFiles/kernel.elf.dir/drivers/vga13.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/drivers/vga13.c
 CMakeFiles/kernel.elf.dir/drivers/vga13.c.o: CMakeFiles/kernel.elf.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building C object CMakeFiles/kernel.elf.dir/drivers/vga13.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building C object CMakeFiles/kernel.elf.dir/drivers/vga13.c.o"
 	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/kernel.elf.dir/drivers/vga13.c.o -MF CMakeFiles/kernel.elf.dir/drivers/vga13.c.o.d -o CMakeFiles/kernel.elf.dir/drivers/vga13.c.o -c /mnt/c/Users/Erik/Documents/OSAttempt/drivers/vga13.c
 
 CMakeFiles/kernel.elf.dir/drivers/vga13.c.i: cmake_force
@@ -193,7 +207,7 @@ CMakeFiles/kernel.elf.dir/drivers/vga13.c.s: cmake_force
 CMakeFiles/kernel.elf.dir/fs/easyfs.c.o: CMakeFiles/kernel.elf.dir/flags.make
 CMakeFiles/kernel.elf.dir/fs/easyfs.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.c
 CMakeFiles/kernel.elf.dir/fs/easyfs.c.o: CMakeFiles/kernel.elf.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building C object CMakeFiles/kernel.elf.dir/fs/easyfs.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building C object CMakeFiles/kernel.elf.dir/fs/easyfs.c.o"
 	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/kernel.elf.dir/fs/easyfs.c.o -MF CMakeFiles/kernel.elf.dir/fs/easyfs.c.o.d -o CMakeFiles/kernel.elf.dir/fs/easyfs.c.o -c /mnt/c/Users/Erik/Documents/OSAttempt/fs/easyfs.c
 
 CMakeFiles/kernel.elf.dir/fs/easyfs.c.i: cmake_force
@@ -207,7 +221,7 @@ CMakeFiles/kernel.elf.dir/fs/easyfs.c.s: cmake_force
 CMakeFiles/kernel.elf.dir/fs/ed.c.o: CMakeFiles/kernel.elf.dir/flags.make
 CMakeFiles/kernel.elf.dir/fs/ed.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/fs/ed.c
 CMakeFiles/kernel.elf.dir/fs/ed.c.o: CMakeFiles/kernel.elf.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building C object CMakeFiles/kernel.elf.dir/fs/ed.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building C object CMakeFiles/kernel.elf.dir/fs/ed.c.o"
 	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/kernel.elf.dir/fs/ed.c.o -MF CMakeFiles/kernel.elf.dir/fs/ed.c.o.d -o CMakeFiles/kernel.elf.dir/fs/ed.c.o -c /mnt/c/Users/Erik/Documents/OSAttempt/fs/ed.c
 
 CMakeFiles/kernel.elf.dir/fs/ed.c.i: cmake_force
@@ -221,7 +235,7 @@ CMakeFiles/kernel.elf.dir/fs/ed.c.s: cmake_force
 CMakeFiles/kernel.elf.dir/drivers/atapio.c.o: CMakeFiles/kernel.elf.dir/flags.make
 CMakeFiles/kernel.elf.dir/drivers/atapio.c.o: /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.c
 CMakeFiles/kernel.elf.dir/drivers/atapio.c.o: CMakeFiles/kernel.elf.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building C object CMakeFiles/kernel.elf.dir/drivers/atapio.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building C object CMakeFiles/kernel.elf.dir/drivers/atapio.c.o"
 	/home/erik/opt/cross/bin/i686-elf-gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/kernel.elf.dir/drivers/atapio.c.o -MF CMakeFiles/kernel.elf.dir/drivers/atapio.c.o.d -o CMakeFiles/kernel.elf.dir/drivers/atapio.c.o -c /mnt/c/Users/Erik/Documents/OSAttempt/drivers/atapio.c
 
 CMakeFiles/kernel.elf.dir/drivers/atapio.c.i: cmake_force
@@ -241,6 +255,7 @@ kernel_elf_OBJECTS = \
 "CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o" \
 "CMakeFiles/kernel.elf.dir/kernel/string.c.o" \
 "CMakeFiles/kernel.elf.dir/kernel/Shell.c.o" \
+"CMakeFiles/kernel.elf.dir/kernel/proc.c.o" \
 "CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o" \
 "CMakeFiles/kernel.elf.dir/drivers/vga13.c.o" \
 "CMakeFiles/kernel.elf.dir/fs/easyfs.c.o" \
@@ -257,6 +272,7 @@ kernel.elf: CMakeFiles/kernel.elf.dir/kernel/time.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/kernel/kprintf.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/kernel/string.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/kernel/Shell.c.o
+kernel.elf: CMakeFiles/kernel.elf.dir/kernel/proc.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/drivers/kbd_driver.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/drivers/vga13.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/fs/easyfs.c.o
@@ -265,7 +281,7 @@ kernel.elf: CMakeFiles/kernel.elf.dir/drivers/atapio.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/build.make
 kernel.elf: CMakeFiles/kernel.elf.dir/compiler_depend.ts
 kernel.elf: CMakeFiles/kernel.elf.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Linking C executable kernel.elf"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Linking C executable kernel.elf"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/kernel.elf.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
