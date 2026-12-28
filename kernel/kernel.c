@@ -65,9 +65,11 @@ void exception_handler_main(u32 vec, u32 err, u32 eip, u32 cs, u32 eflags)
 	}
 	if ((cs & 3) == 3)
 	{
-		serial_print("\nuser program crashed, returing to terminal");
+		serial_print("\nuser program crashed");
+		current->state = PROC_DEAD;
 		asm volatile("sti");
-		jump_to_terminal();
+		yield();
+		while(1);
 	}
 	serial_print("\n");
 	while (1) asm volatile("cli; hlt");
@@ -256,7 +258,6 @@ volatile u8  mouse_buttons = 0;
 static u8  mouse_packet[3];
 static int mouse_cycle = 0;
 static pcb_t *tb;
-static u32	 main_kesp;
 
 /* =========================================================
  * Utility
@@ -270,6 +271,8 @@ void *memcpy(void *dest, const void *src, unsigned int n)
         *d++ = *s++;
     return dest;
 }
+
+
 
 
 /* =========================================================
@@ -452,10 +455,12 @@ void pit_init(void)
     write_port(0x40, divisor >> 8);
 }
 
-void timer_callback(void)
+void timer_callback(u32 cs)
 {
     jiffies++;
     write_port(0x20, 0x20); /* send EOI */
+
+	if ((cs & 3) == 3 && jiffies % 5 == 0) yield();
 }
 
 void mouse_callback(void) {
@@ -495,24 +500,7 @@ uint32_t uptime(void)
  * Userspace entry points
  * ========================================================= */
 
-void jump_to_userspace(void)
-{
-    asm volatile("mov %%esp, %0" : "=r"(kernel_esp_save));
-    asm volatile(
-        "mov $0x2B, %%ax\n"
-        "mov %%ax, %%ds\n"
-        "mov %%ax, %%es\n"
-        "mov %%ax, %%fs\n"
-        "mov %%ax, %%gs\n"
-        "push $0x33\n"
-        "push $0xB0000FF0\n"
-        "pushf\n"
-        "push $0x23\n"
-        "push $0xA0000020\n"
-        "iret\n"
-        : : : "eax"
-    );
-}
+
 
 void jump_to_editor(void)
 {
@@ -555,6 +543,20 @@ static void zero_region(u8 *ptr, int bytes)
         ptr[i] = 0;
 }
 
+static pcb_t *spawn_editor(void)
+{
+    for (int i = 0; i < MAX_PROCS; i++)
+        if (procs[i].state != PROC_FREE && procs[i].entry == 0x70000000)
+            return 0;
+
+    const u32 size = 12 * 4096;
+    zero_region((u8*)0x70000000, size);
+    if (fs_read_file("editor", (void*)0x70000000, size) <= 0) return 0;
+	serial_print("[bg] editor loaded, creating proc\n");
+    pcb_t *child = proc_create(0x70000000, 0x71000FF0);
+	if (child) foreground = child;
+	return child;
+}
 
 /* =========================================================
  * Syscall dispatch
@@ -563,9 +565,14 @@ static void zero_region(u8 *ptr, int bytes)
 u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 {
     switch (syscall_num) {
-        case 0:  exit_requested = 1;                              return 0;
+        case 0:  current->state = PROC_DEAD; yield(); while(1);                              return 0;
         case 1:  /*kprintf("%s", (char*)arg1);*/ serial_print((char*)arg1);                      return 0;
-        case 2:  return (u32)kbd_getchar();
+        case 2: {
+			int c;
+			while (current != foreground || (c = kbd_poll()) == -1)
+				yield();
+			return (u32)c;
+		}
         case 3:  return (u32)malloc((size_t)arg1);
         case 4:  mem_free((void*)arg1);                           return 0;
         case 5:  fs_list_files();                                 return 0;
@@ -609,12 +616,12 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 			user_heap_mapped_end = required_end;
 			return old;
         }
-        case 13:
-			const u32 size = 12 * 4096;
-			zero_region((u8*)0x70000000, size);
-			if (fs_read_file("editor",(void*)0x70000000, size) <= 0) return -1;
-			jump_to_editor();
-        	return 0;
+		case 13: {
+    		pcb_t *child = spawn_editor();
+    		if (!child) return -1;
+    		while (child->state != PROC_FREE) yield();
+    		return 0;
+		}
         case 14: kvga_write_char((int)arg1, (int)arg2, (char)(arg3 & 0xFF), (uint8_t)(arg3 >> 8)); return 0;
         case 15: kvga_set_cursor((int)arg1, (int)arg2);           return 0;
         case 16: kvga_clear_to_eol((int)arg1, (int)arg2);         return 0;
@@ -622,9 +629,18 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
         case 18: vga13_put_pixel((int)arg1, (int)arg2, arg3);        return 0;
         case 19: return fs_list_to_buf((char*)arg1, (int)arg2);
         case 20: editorRun((const char*)arg1);                      return 0;
-        case 21: return (u32)kbd_poll();
+        case 21:
+			if (current != foreground) return (u32)-1;
+			return (u32)kbd_poll();
         case 22: return jiffies;
 		case 23: return mouse_x | (mouse_y << 12) | (mouse_buttons << 24);
+		case 24: yield(); 											return 0;
+		case 25: {
+    		serial_print("[bg] syscall 25 hit\n");
+    		pcb_t *child = spawn_editor();
+    		serial_print(child ? "[bg] spawned ok\n" : "[bg] spawn FAILED\n");
+    		return child ? child->id : -1;
+		}
         default:
             kprintf("unknown syscall %d\n", syscall_num);
             return 0xFFFFFFFF;
@@ -658,15 +674,6 @@ void mouse_init(void) {
     mouse_write(0xF6);
     mouse_write(0xF4);
     asm volatile("sti");
-}
-
-
-static void task_b(void)
-{
-	for (;;) {
-		serial_print("B ");
-		yield();
-	}
 }
 
 /* =========================================================
@@ -830,6 +837,8 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     serial_print("[23] clear done, launching terminal\n");
 	pcb_t *p = proc_create(0x50000000, 0x51000FF0);
 	current = p;
+	terminal_proc = p;
+	foreground = p;
 	default_tss.esp0 = current->kstack_top;
     jump_to_terminal();
 

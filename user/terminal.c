@@ -283,6 +283,10 @@ static void cmd_del(const char *filename)
     term_putchar('\n');
 }
 
+static void cmd_bg() {
+    sys_spawn_editor();
+}
+
 /* =========================================================
  * Shell loop
  * ========================================================= */
@@ -330,6 +334,7 @@ static void shell_loop(void)
 		else if(strcmp(argv[0], "run") == 0) {
 			asm volatile("int $0x80" : : "a"(13U) : "memory");
 		}
+        else if (strcmp(argv[0], "bg") == 0) { cmd_bg(); }
         else {
             term_print("unknown command: ");
             term_print(argv[0]);

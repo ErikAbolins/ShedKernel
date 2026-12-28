@@ -22,7 +22,6 @@
 
 extern char        *vidptr;
 extern unsigned int current_loc;
-extern void jump_to_userspace(void);
 extern void jump_to_shell(void);
 
 
@@ -319,7 +318,6 @@ int lsh_clear(char **args)
 int lsh_ring3(char **args)
 {
     (void)args;
-    jump_to_userspace();
     return 1;
 }
 

@@ -45,8 +45,6 @@ extern mouse_callback
 extern bss_start
 extern bss_end
 extern syscall_dispatch
-extern kernel_esp_save
-extern exit_requested
 extern jump_to_terminal
 extern exception_handler_main
 
@@ -142,7 +140,19 @@ kbd_handler:
 timer_handler:
     cld
     pusha
+    mov eax, [esp + 36]
+    push eax
     call timer_callback
+    add esp, 4
+
+    test dword [esp + 36], 3
+    jz .skip
+    mov ax, 0x2B
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+.skip:
     popa
     iretd
 
@@ -161,10 +171,12 @@ switch_to:
     push ebx
     push esi
     push edi
+    pushfd
 
     mov [eax], esp
     mov esp, edx
 
+    popfd
     pop edi
     pop esi
     pop ebx
@@ -195,10 +207,7 @@ syscall_handler:
     add esp, 16
     mov [esp + 28], eax   ; return value
 
-    mov eax, [exit_requested]
     test eax, eax
-    jnz .do_exit
-
     popa
 
     ; Restore user data segments before returning to ring 3
@@ -210,17 +219,6 @@ syscall_handler:
     mov gs, ax
     pop eax
     iretd
-
-.do_exit:
-    mov dword [exit_requested], 0
-    mov ax, 0x10
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov gs, ax
-    mov esp, [kernel_esp_save]
-    call jump_to_terminal
-    hlt
 
 _start:
     cli

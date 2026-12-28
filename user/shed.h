@@ -26,6 +26,14 @@ static inline unsigned int sys_ticks() {
     return (unsigned int)c;
 }
 
+static inline void sys_yield(void) {
+    asm volatile("mov $24, %%eax\n int $0x80\n" : : : "eax");
+}
+
+static inline void sys_spawn_editor(void) {
+    asm volatile("mov $25, %%eax\n int $0x80\n" : : : "eax");
+}
+
 static inline unsigned int sys_mouse(void)
 {
     unsigned int v;

@@ -70,6 +70,8 @@ CMakeFiles/user_terminal_binary: /mnt/c/Users/Erik/Documents/OSAttempt/user_term
 
 /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/terminal.c
 /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/syscalls.c
+/mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/shed.h
+/mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/font8x8.h
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --blue --bold --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building terminal binary"
 	/home/erik/opt/cross/bin/i686-elf-gcc -m32 -ffreestanding -nostartfiles -fno-pic -fno-pie -no-pie -isystem /home/erik/opt/cross/i686-elf/include -T /mnt/c/Users/Erik/Documents/OSAttempt/user/user_terminal.ld -o /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal.elf /mnt/c/Users/Erik/Documents/OSAttempt/user/terminal.c /mnt/c/Users/Erik/Documents/OSAttempt/user/syscalls.c -L/home/erik/opt/cross/i686-elf/lib -lc -lm
 	/home/erik/opt/cross/bin/i686-elf-objcopy -O binary --gap-fill 0x00 /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal.elf /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal.flat

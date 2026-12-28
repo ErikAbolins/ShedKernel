@@ -280,6 +280,10 @@ kernel.elf: CMakeFiles/kernel.elf.dir/fs/ed.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/drivers/atapio.c.o
 kernel.elf: CMakeFiles/kernel.elf.dir/build.make
 kernel.elf: CMakeFiles/kernel.elf.dir/compiler_depend.ts
+kernel.elf: /mnt/c/Users/Erik/Documents/OSAttempt/user_bin.o
+kernel.elf: /mnt/c/Users/Erik/Documents/OSAttempt/user_shell_bin.o
+kernel.elf: /mnt/c/Users/Erik/Documents/OSAttempt/user_terminal_bin.o
+kernel.elf: /mnt/c/Users/Erik/Documents/OSAttempt/user_editor_bin.o
 kernel.elf: CMakeFiles/kernel.elf.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Linking C executable kernel.elf"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/kernel.elf.dir/link.txt --verbose=$(VERBOSE)

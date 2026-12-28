@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.20)
 project(OSAttempt C ASM_NASM)
 
@@ -19,6 +20,7 @@ add_custom_command(
         COMMAND cd ${CMAKE_SOURCE_DIR} && /home/erik/opt/cross/bin/i686-elf-objcopy -I binary -O elf32-i386 -B i386
         user.flat user_bin.o
         DEPENDS ${CMAKE_SOURCE_DIR}/user/user.c
+        ${CMAKE_SOURCE_DIR}/user/shed.h
         COMMENT "Building userspace test binary"
 )
 
@@ -38,7 +40,9 @@ add_custom_command(
         ${CMAKE_SOURCE_DIR}/user_shell.elf ${CMAKE_SOURCE_DIR}/user_shell.flat
         COMMAND cd ${CMAKE_SOURCE_DIR} && /home/erik/opt/cross/bin/i686-elf-objcopy -I binary -O elf32-i386 -B i386
         user_shell.flat user_shell_bin.o
-        DEPENDS ${CMAKE_SOURCE_DIR}/user/user_shell.c ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        DEPENDS ${CMAKE_SOURCE_DIR}/user/user_shell.c
+        ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        ${CMAKE_SOURCE_DIR}/user/shed.h
         COMMENT "Building userspace shell binary"
 )
 
@@ -58,7 +62,10 @@ add_custom_command(
         ${CMAKE_SOURCE_DIR}/user_terminal.elf ${CMAKE_SOURCE_DIR}/user_terminal.flat
         COMMAND cd ${CMAKE_SOURCE_DIR} && /home/erik/opt/cross/bin/i686-elf-objcopy -I binary -O elf32-i386 -B i386
         user_terminal.flat user_terminal_bin.o
-        DEPENDS ${CMAKE_SOURCE_DIR}/user/terminal.c ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        DEPENDS ${CMAKE_SOURCE_DIR}/user/terminal.c
+        ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        ${CMAKE_SOURCE_DIR}/user/shed.h
+        ${CMAKE_SOURCE_DIR}/user/font8x8.h
         COMMENT "Building terminal binary"
 )
 
@@ -78,7 +85,9 @@ add_custom_command(
         ${CMAKE_SOURCE_DIR}/user_editor.elf ${CMAKE_SOURCE_DIR}/user_editor.flat
         COMMAND cd ${CMAKE_SOURCE_DIR} && /home/erik/opt/cross/bin/i686-elf-objcopy -I binary -O elf32-i386 -B i386
         user_editor.flat user_editor_bin.o
-        DEPENDS ${CMAKE_SOURCE_DIR}/user/editor.c ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        DEPENDS ${CMAKE_SOURCE_DIR}/user/editor.c
+        ${CMAKE_SOURCE_DIR}/user/syscalls.c
+        ${CMAKE_SOURCE_DIR}/user/shed.h
         COMMENT "Building editor binary"
 )
 
@@ -121,6 +130,10 @@ add_executable(kernel.elf
         drivers/atapio.h
 )
 
+set_target_properties(kernel.elf PROPERTIES LINK_DEPENDS
+        "${CMAKE_SOURCE_DIR}/user_bin.o;${CMAKE_SOURCE_DIR}/user_shell_bin.o;${CMAKE_SOURCE_DIR}/user_terminal_bin.o;${CMAKE_SOURCE_DIR}/user_editor_bin.o"
+)
+
 add_dependencies(kernel.elf user_binary)
 add_dependencies(kernel.elf user_shell_binary)
 add_dependencies(kernel.elf user_terminal_binary)
@@ -134,14 +147,12 @@ set(ISO_OUTPUT ${CMAKE_SOURCE_DIR}/shedkernel.iso)
 
 file(MAKE_DIRECTORY ${ISO_GRUB_DIR})
 
-
-
 add_custom_target(iso
-    COMMAND cp ${CMAKE_BINARY_DIR}/kernel.elf ${ISO_DIR}/boot/kernel.elf
-    COMMAND grub-mkrescue -o ${ISO_OUTPUT} ${ISO_DIR}
-    DEPENDS kernel.elf
-    COMMENT "Building ShedKernel ISO"
-    VERBATIM
+        COMMAND cp ${CMAKE_BINARY_DIR}/kernel.elf ${ISO_DIR}/boot/kernel.elf
+        COMMAND grub-mkrescue -o ${ISO_OUTPUT} ${ISO_DIR}
+        DEPENDS kernel.elf
+        COMMENT "Building ShedKernel ISO"
+        VERBATIM
 )
 
 target_include_directories(kernel.elf PRIVATE

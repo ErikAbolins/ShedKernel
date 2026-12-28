@@ -7,11 +7,22 @@
 pcb_t         procs[MAX_PROCS];
 unsigned char kstacks[MAX_PROCS][KSTACK_SIZE] __attribute__((aligned(16)));
 pcb_t        *current = 0;
-
+pcb_t *foreground = 0;
+pcb_t *terminal_proc = 0;
 
 void yield(void) {
 	pcb_t *old = current;
 	pcb_t *next = 0;
+
+	for (int i = 0; i < MAX_PROCS; i++) {
+    	if (procs[i].state == PROC_DEAD && &procs[i] != terminal_proc) {
+        	if (foreground == &procs[i]) {
+            	foreground = old;
+        	}
+        	procs[i].state = PROC_FREE;
+    	}
+	}
+
 
 	for (int n = 1; n < MAX_PROCS; n++) {
 		int i = (old->id + n) % MAX_PROCS;
@@ -22,9 +33,10 @@ void yield(void) {
 	}
 
 	if (!next) return;
-	old->state = PROC_READY;
+
+	if (old->state != PROC_DEAD) old->state = PROC_READY;
 	next->state = PROC_RUNNING;
-	current		= next;
+	current = next;
 
 	tss_set_kstack(next->kstack_top);
 	switch_to(&old->kesp, next->kesp);
@@ -49,6 +61,7 @@ pcb_t *proc_create(u32 entry, u32 user_stack) {
 			*--sp = 0;                  /* ebx */
 			*--sp = 0;                  /* esi */
 			*--sp = 0;                  /* edi */
+			*--sp = 0x202;
 
 			procs[i].kesp = (u32)sp;
 			procs[i].state = PROC_READY;

@@ -21,6 +21,8 @@ typedef struct {
 extern pcb_t         procs[MAX_PROCS];
 extern unsigned char kstacks[MAX_PROCS][KSTACK_SIZE];
 extern pcb_t        *current;
+extern pcb_t *foreground;
+extern pcb_t *terminal_proc;
 void tss_set_kstack(u32 top);
 void jump_to_user(u32 entry, u32 user_stack);
 void yield(void);

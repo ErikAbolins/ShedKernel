@@ -70,6 +70,7 @@ CMakeFiles/user_shell_binary: /mnt/c/Users/Erik/Documents/OSAttempt/user_shell_b
 
 /mnt/c/Users/Erik/Documents/OSAttempt/user_shell_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/user_shell.c
 /mnt/c/Users/Erik/Documents/OSAttempt/user_shell_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/syscalls.c
+/mnt/c/Users/Erik/Documents/OSAttempt/user_shell_bin.o: /mnt/c/Users/Erik/Documents/OSAttempt/user/shed.h
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --blue --bold --progress-dir=/mnt/c/Users/Erik/Documents/OSAttempt/build-wsl/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building userspace shell binary"
 	/home/erik/opt/cross/bin/i686-elf-gcc -m32 -ffreestanding -nostartfiles -fno-pic -fno-pie -no-pie -isystem /home/erik/opt/cross/i686-elf/include -T /mnt/c/Users/Erik/Documents/OSAttempt/user/user_shell.ld -o /mnt/c/Users/Erik/Documents/OSAttempt/user_shell.elf /mnt/c/Users/Erik/Documents/OSAttempt/user/user_shell.c /mnt/c/Users/Erik/Documents/OSAttempt/user/syscalls.c -L/home/erik/opt/cross/i686-elf/lib -lc -lm
 	/home/erik/opt/cross/bin/i686-elf-objcopy -O binary --gap-fill 0x00 /mnt/c/Users/Erik/Documents/OSAttempt/user_shell.elf /mnt/c/Users/Erik/Documents/OSAttempt/user_shell.flat
