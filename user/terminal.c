@@ -17,11 +17,14 @@
 
 #define FB_WIDTH      640
 #define FB_HEIGHT     480
+#define FB_WIDTH	  400
+#define FB_HEIGHT	  240
 #define FONT_W        8
 #define FONT_H        8
 #define TERM_COLS     (FB_WIDTH  / FONT_W)   /* 80 */
 #define TERM_ROWS     (FB_HEIGHT / FONT_H)   /* 60 */
 #define SCROLLBACK    4                       /* rows kept above on scroll */
+
 
 #define COL_BG        0x00000000U
 #define COL_FG        0x00FFFFFFU
@@ -47,10 +50,8 @@ static inline void sys_fb_fill_rect(int x, int y, int w, int h, uint32_t colour)
 
 static inline void sys_fb_put_pixel(int x, int y, uint32_t colour)
 {
-    asm volatile("int $0x80"
-        : : "a"(18U), "b"((uint32_t)x), "c"((uint32_t)y), "d"(colour)
-        : "memory"
-    );
+    if (x < 0 || y < 0 || x >= FB_WIDTH || y >= FB_HEIGHT) return;
+    ((uint32_t *)0x52000000)[y * FB_WIDTH + x] = colour;
 }
 
 /* =========================================================
@@ -182,6 +183,7 @@ static int read_line(char *buf, int max)
     int pos = 0;
     while (1) {
         draw_cursor(cur_col, cur_row, cursor_visible);
+		sys_present();
         char c = sys_getchar();
         draw_cursor(cur_col, cur_row, 0); /* erase cursor before moving */
 
@@ -283,8 +285,8 @@ static void cmd_del(const char *filename)
     term_putchar('\n');
 }
 
-static void cmd_bg() {
-    sys_spawn_editor();
+static void cmd_launch(const char *name) {
+    if (sys_spawn_app(name) < 0) term_print("launch: no such app\n");
 }
 
 /* =========================================================
@@ -334,7 +336,10 @@ static void shell_loop(void)
 		else if(strcmp(argv[0], "run") == 0) {
 			asm volatile("int $0x80" : : "a"(13U) : "memory");
 		}
-        else if (strcmp(argv[0], "bg") == 0) { cmd_bg(); }
+        else if (strcmp(argv[0], "launch") == 0) {
+    		if (argc < 2) term_print("usage: launch <app>\n");
+    		else cmd_launch(argv[1]);
+		}
         else {
             term_print("unknown command: ");
             term_print(argv[0]);
@@ -353,6 +358,7 @@ __attribute__((section(".text._start"))) void _start(void)
     for (int r = 0; r < TERM_ROWS; r++)
         for (int c = 0; c < TERM_COLS; c++)
             draw_char(c, r, ' ', COL_FG, COL_BG);
+	sys_present();
 
     term_print_col("ShedKernel", COL_PROMPT);
     term_print(" — type 'help' for commands\n\n");

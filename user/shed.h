@@ -30,8 +30,14 @@ static inline void sys_yield(void) {
     asm volatile("mov $24, %%eax\n int $0x80\n" : : : "eax");
 }
 
-static inline void sys_spawn_editor(void) {
-    asm volatile("mov $25, %%eax\n int $0x80\n" : : : "eax");
+static inline void sys_present(void) {
+    asm volatile("mov $26, %%eax\n int $0x80\n" : : : "eax");
+}
+
+static inline int sys_spawn_app(const char *name) {
+    int r;
+    asm volatile("int $0x80" : "=a"(r) : "a"(25), "b"(name) : "memory");
+    return r;
 }
 
 static inline unsigned int sys_mouse(void)
@@ -89,13 +95,7 @@ static inline void sys_clear() {
 }
 
 static inline void sys_exec_editor(const char *filename) {
-    /* write filename into shared memory then jump to editor */
-    char *shared = (char*)0xF0000000;
-    const char *s = filename;
-    int i = 0;
-    while (*s) shared[i++] = *s++;
-    shared[i] = '\0';
-    asm volatile("mov $13, %%eax\n int $0x80\n" : : : "eax");
+    sys_spawn_app(filename);
 }
 
 /* shared memory — both editor and shell can see this */

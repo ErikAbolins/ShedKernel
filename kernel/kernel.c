@@ -135,7 +135,19 @@ uint8_t  fb_bpp        = 0;
 #define PAGE_WRITE      (1 << 1)
 #define PAGE_USER       (1 << 2)
 
+#define TITLE_H 16
 
+#define TABLES_PER_PROC 4
+#define APP_CODE    0x40000000
+#define APP_STACK   0x41000000
+#define APP_SURFACE 0x42000000
+
+#define SLOT_BASE(s) (0x60000000 + (s) * 0x400000)
+#define SLOT_CODE(s) SLOT_BASE(s)
+#define SLOT_STACK(s) (SLOT_BASE(s) + 0xC000)
+#define SLOT_SURFACE(s) (SLOT_BASE(s) + 0xD000)
+#define EDITOR_CODE_PAGES 12
+#define WINDOW_SURFACE_PAGES 300
 
 /* =========================================================
  * Type aliases
@@ -257,8 +269,12 @@ volatile int mouse_x = 320, mouse_y = 240;
 volatile u8  mouse_buttons = 0;
 static u8  mouse_packet[3];
 static int mouse_cycle = 0;
+volatile int need_redraw = 0;
+static volatile int composing = 0;
+static pcb_t *drag = 0;
+static int drag_dx, drag_dy;
 static pcb_t *tb;
-
+static u32 table_pool [MAX_PROCS][TABLES_PER_PROC];
 /* =========================================================
  * Utility
  * ========================================================= */
@@ -273,8 +289,49 @@ void *memcpy(void *dest, const void *src, unsigned int n)
 }
 
 
+static void reserve_table_pool(void)
+{
+    for (int s = 0; s < MAX_PROCS; s++)
+        for (int t = 0; t < TABLES_PER_PROC; t++) {
+            u32 f = alloc_page_frame();
+            if (!f || f >= 0x800000) {
+                serial_print("table pool: no low memory\n");
+                while (1) asm volatile("cli; hlt");
+            }
+            table_pool[s][t] = f;
+        }
+}
 
 
+static u32 *make_address_space(int slot)
+{
+	u32 *dir = (u32 *)table_pool[slot][0];
+    for (int i = 0; i < 1024; i++) dir[i] = page_directory[i];
+
+    u32 regions[3] = { APP_CODE, APP_STACK, APP_SURFACE };
+    for (int r = 0; r < 3; r++)
+	{
+		u32 *t = (u32 *)table_pool[slot][r + 1];
+        for (int i = 0; i < 1024; i++) t[i] = 0;
+        dir[regions[r] >> 22] = (u32)t | PAGE_PRESENT | PAGE_WRITE | PAGE_USER;
+    }
+	return dir;
+}
+
+
+static void alias_pages(u32 *dir, u32 to, u32 from, int pages)
+{
+    for (int i = 0; i < pages; i++) {
+        u32 f = from + i * 0x1000;
+        u32 t = to   + i * 0x1000;
+
+        u32 *src = (u32 *)(page_directory[f >> 22] & ~0xFFF);
+        u32 *dst = (u32 *)(dir[t >> 22] & ~0xFFF);
+
+        dst[(t >> 12) & 0x3FF] =
+            src[(f >> 12) & 0x3FF];
+    }
+}
 /* =========================================================
  * Paging
  * ========================================================= */
@@ -460,8 +517,12 @@ void timer_callback(u32 cs)
     jiffies++;
     write_port(0x20, 0x20); /* send EOI */
 
+	if (need_redraw) compose();
+
 	if ((cs & 3) == 3 && jiffies % 5 == 0) yield();
 }
+
+static pcb_t *window_at(int x, int y);
 
 void mouse_callback(void) {
     u8 b = read_port(0x60);
@@ -473,6 +534,7 @@ void mouse_callback(void) {
         mouse_packet[mouse_cycle++] = b;
         if (mouse_cycle == 3) {
             mouse_cycle = 0;
+            u8 old_buttons = mouse_buttons;
             mouse_buttons = mouse_packet[0] & 0x07;
             mouse_x += (signed char)mouse_packet[1];
             mouse_y -= (signed char)mouse_packet[2];
@@ -482,6 +544,30 @@ void mouse_callback(void) {
 
             if (mouse_x < 0)   mouse_x = 0;
 			if (mouse_y < 0)   mouse_y = 0;
+
+            // Focus the window under the cursor on a left-button press.
+            if ((mouse_buttons & 1) && !(old_buttons & 1)) {
+                pcb_t *w = window_at(mouse_x, mouse_y);
+                if (w) {
+					foreground = w;
+					if (w != terminal_proc && mouse_y < w->win_y && mouse_x >= w->win_x + w->win_w - 14 && mouse_x < w->win_x + w->win_w - 4)
+					{
+						w->state = PROC_DEAD;
+					} else if (mouse_y < w->win_y) {
+						drag = w;
+						drag_dx = mouse_x - w->win_x;
+						drag_dy = mouse_y - w->win_y;
+					}
+				}
+            }
+      if (!(mouse_buttons & 1)) drag = 0;   // let go
+
+      if (drag) {
+        drag->win_x = mouse_x - drag_dx;
+        drag->win_y = mouse_y - drag_dy;
+        if (drag->win_y < TITLE_H) drag->win_y = TITLE_H;  // don't lose the bar off the top
+      }
+			need_redraw = 1;
 
         }
     }
@@ -496,16 +582,127 @@ uint32_t uptime(void)
 }
 
 
+
+
+/* =========================================================
+ * Compositor
+ * ======================================================== */
+
+static const char cursor_bmp[16][12] = {
+    "X..........",
+    "XX.........",
+    "XWX........",
+    "XWWX.......",
+    "XWWWX......",
+    "XWWWWX.....",
+    "XWWWWWX....",
+    "XWWWWWWX...",
+    "XWWWWWWWX..",
+    "XWWWWWXXXXX",
+    "XWWXWWX....",
+    "XWX.XWWX...",
+    "XX..XWWX...",
+    "X....XWWX..",
+    ".....XWWX..",
+    "......XX..."
+};
+
+static void draw_cursor_into(u32 *dst, int mx, int my)
+{
+    for (int row = 0; row < 16; row++)
+        for (int col = 0; col < 11; col++) {
+            char c = cursor_bmp[row][col];
+            if (c == '.') continue;
+            int x = mx + col, y = my + row;
+            if (x < 0 || y < 0 || x >= 640 || y >= 480) continue;
+            dst[y * 640 + x] = c == 'X' ? 0x000000 : 0xFFFFFF;
+        }
+}
+
+static void draw_titlebar(u32 *dst, pcb_t *p)
+{
+	u32 colour = (p == foreground) ? 0xDDDDDD : 0x707070;
+
+	for (int y = p->win_y - TITLE_H; y < p->win_y; y++) //title_h rows above the content
+	{
+		if (y < 0 || y >= 480) continue;
+		for (int x = p->win_x; x < p->win_x + p->win_w; x++)
+		{
+			if (x < 0 || x >= 640) continue;
+            dst[y * 640 + x] = colour;
+		}
+	}
+	if (p != terminal_proc) {
+		int bx = p->win_x + p->win_w - 14;
+        int by = p->win_y - 14;
+        for (int i = 2; i < 10; i++) {
+			int y = by + i, x1 = bx + i, x2 = bx + 11 - i;
+            if (y < 0 || y >= 480) continue;
+			if (x1 >= 0 && x1 < 640) dst[y * 640 + x1] = 0x000000;
+            if (x2 >= 0 && x2 < 640) dst[y * 640 + x2] = 0x000000;
+		}
+	}
+}
+
+static void draw_window(u32 *dst, pcb_t *p)
+{
+    u32 *src = p->surface;
+    for (int y = 0; y < p->win_h; y++) {
+        int dy = p->win_y + y;
+        if (dy < 0 || dy >= 480) continue;
+        for (int x = 0; x < p->win_w; x++) {
+            int dx = p->win_x + x;
+            if (dx < 0 || dx >= 640) continue;
+            dst[dy * 640 + dx] = src[y * p->win_w + x];
+        }
+    }
+	draw_titlebar(dst, p);
+}
+
+static int hits(pcb_t *p, int x, int y)
+{
+	if (p->state != PROC_READY && p->state != PROC_RUNNING) return 0;
+	if (!p->surface) return 0;
+    return x >= p->win_x && x < p->win_x + p->win_w && y >= p->win_y - TITLE_H && y < p->win_y + p->win_h;
+}
+
+static pcb_t *window_at(int x, int y)
+{
+	if (foreground && hits(foreground, x, y)) return foreground;
+
+    for (int i = MAX_PROCS - 1; i >=0; i--)
+        if (hits(&procs[i], x, y)) return &procs[i];
+
+	return 0;
+}
+
+
+void compose(void)
+{
+	if (composing) return;
+	composing = 1;
+	need_redraw = 0;
+    u32 *bb = (u32 *)0x90000000;
+    for (int i = 0; i < 640 * 480; i++) bb[i] = 0x203050;   /* desktop */
+
+    for (int i = 0; i < MAX_PROCS; i++)                     /* background windows */
+        if ((procs[i].state == PROC_READY || procs[i].state == PROC_RUNNING)
+            && procs[i].surface && &procs[i] != foreground)
+            draw_window(bb, &procs[i]);
+
+    if (foreground && foreground->surface)                  /* focused window on top */
+        draw_window(bb, foreground);
+
+    draw_cursor_into(bb, mouse_x, mouse_y);
+    vga13_blit(bb, 640, 480);
+	composing = 0;
+}
+
 /* =========================================================
  * Userspace entry points
  * ========================================================= */
 
 
-
-void jump_to_editor(void)
-{
-    jump_to_user(0x70000000, 0x71000FF0);
-}
 
 void jump_to_terminal(void)
 {
@@ -543,29 +740,40 @@ static void zero_region(u8 *ptr, int bytes)
         ptr[i] = 0;
 }
 
-static pcb_t *spawn_editor(void)
+static pcb_t *spawn_app(const char *name)
 {
-    for (int i = 0; i < MAX_PROCS; i++)
-        if (procs[i].state != PROC_FREE && procs[i].entry == 0x70000000)
-            return 0;
+	pcb_t *child = proc_create(APP_CODE, APP_STACK + 0xFF0);
+    if (!child) return 0;
 
-    const u32 size = 12 * 4096;
-    zero_region((u8*)0x70000000, size);
-    if (fs_read_file("editor", (void*)0x70000000, size) <= 0) return 0;
-	serial_print("[bg] editor loaded, creating proc\n");
-    pcb_t *child = proc_create(0x70000000, 0x71000FF0);
-	if (child) foreground = child;
-	return child;
+  	u32 b = SLOT_CODE(child->id);
+    zero_region((u8*)b, 12 * 4096);
+	if (fs_read_file((char*)name, (void*)b, 12 * 4096) <= 0) {
+        child->state = PROC_DEAD;
+        return 0;
+    }
+
+    u32 *dir = make_address_space(child->id);
+	alias_pages(dir, APP_CODE,    b,                       EDITOR_CODE_PAGES);
+	alias_pages(dir, APP_STACK,   SLOT_STACK(child->id),   1);
+	alias_pages(dir, APP_SURFACE, SLOT_SURFACE(child->id), WINDOW_SURFACE_PAGES);
+	child->cr3 = (u32)dir;
+	child->surface = (u32 *)SLOT_SURFACE(child->id);
+    child->win_x = 60 + child->id * 60;
+    child->win_y = 60 + child->id * 40;
+    child->win_w = 320;
+    child->win_h = 240;
+    foreground = child;
+    return child;
 }
-
 /* =========================================================
  * Syscall dispatch
  * ========================================================= */
 
 u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 {
+	if (current != foreground && (syscall_num == 14 || syscall_num == 15 || syscall_num == 16 || syscall_num == 18)) return 0;
     switch (syscall_num) {
-        case 0:  current->state = PROC_DEAD; yield(); while(1);                              return 0;
+        case 0:  current->state = PROC_DEAD; yield(); while(1) yield();                              return 0;
         case 1:  /*kprintf("%s", (char*)arg1);*/ serial_print((char*)arg1);                      return 0;
         case 2: {
 			int c;
@@ -617,7 +825,7 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 			return old;
         }
 		case 13: {
-    		pcb_t *child = spawn_editor();
+    		pcb_t *child = spawn_app("editor");
     		if (!child) return -1;
     		while (child->state != PROC_FREE) yield();
     		return 0;
@@ -636,11 +844,10 @@ u32 syscall_dispatch(u32 syscall_num, u32 arg1, u32 arg2, u32 arg3)
 		case 23: return mouse_x | (mouse_y << 12) | (mouse_buttons << 24);
 		case 24: yield(); 											return 0;
 		case 25: {
-    		serial_print("[bg] syscall 25 hit\n");
-    		pcb_t *child = spawn_editor();
-    		serial_print(child ? "[bg] spawned ok\n" : "[bg] spawn FAILED\n");
+            pcb_t *child = spawn_app((const char*)arg1);
     		return child ? child->id : -1;
 		}
+		case 26: compose(); return 0;
         default:
             kprintf("unknown syscall %d\n", syscall_num);
             return 0xFFFFFFFF;
@@ -731,8 +938,13 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
 	serial_print("kernel_end="); serial_hex((u32)&kernel_end); serial_print("\n");
     serial_print("[6] paging_alloc_init done\n");
 
+	reserve_table_pool();
+	serial_print("[6b] table pool reserved\n");
+
     init_paging();
     serial_print("[7] init_paging done\n");
+
+	for (int s = 1; s < MAX_PROCS; s++) map_user_page(SLOT_BASE(s), alloc_page_frame());
 
     /* --- Init VGA 13H --- */
     if (fb_phys_addr) {
@@ -782,13 +994,6 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     zero_region((u8*)0xF0000000, 4096);
     serial_print("[13] IPC page mapped\n");
 
-    /* --- Editor binary @ 0x70000000 --- */
-    for (int p = 0; p < 12; p++)
-        map_user_page(0x70000000 + p * 0x1000, alloc_page_frame());
-    map_user_page(0x71000000, alloc_page_frame());
-    zero_region((u8*)0x70000000, 12 * 4096);
-    serial_print("[14] editor mapped\n");
-
     /* --- Shell binary @ 0xC0000000 --- */
     for (int p = 0; p < 12; p++)
         map_user_page(0xC0000000 + p * 0x1000, alloc_page_frame());
@@ -797,7 +1002,25 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     copy_binary((u8*)0xC0000000, _binary_user_shell_flat_start, _binary_user_shell_flat_end, 12 * 4096);
     serial_print("[15] shell mapped\n");
 
+	map_user_page(0x52000000, alloc_page_frame());
+	map_user_page(0xE0000000, alloc_page_frame());
+	map_user_page(0x90000000, alloc_page_frame());
+	for (int p = 1; p < 300; p++) {
+    	map_user_page(0x52000000 + p * 0x1000, alloc_page_frame());
+		map_user_page(0x90000000 + p * 0x1000, alloc_page_frame());
+	}
+
+	for (int s = 1; s < MAX_PROCS; s++)
+	{
+    for (int p = 0; p < EDITOR_CODE_PAGES; p++)
+      map_user_page(SLOT_CODE(s) + p * 0x1000, alloc_page_frame());
+    map_user_page(SLOT_STACK(s), alloc_page_frame());
+    for (int p = 0; p < WINDOW_SURFACE_PAGES; p++)
+      map_user_page(SLOT_SURFACE(s) + p * 0x1000, alloc_page_frame());
+	}
+
     /* --- Hardware init --- */
+	serial_print("next frame: "); serial_hex(alloc_page_frame()); serial_print("\n");
     idt_init();
     serial_print("[16] idt_init done\n");
     pit_init();
@@ -836,6 +1059,11 @@ void kernel_main(uint32_t mb_magic, uint32_t mb_addr)
     vga13_clear(0x00000000U);
     serial_print("[23] clear done, launching terminal\n");
 	pcb_t *p = proc_create(0x50000000, 0x51000FF0);
+	p->surface = (u32 *)0x52000000;
+	p->win_x = 40;
+	p->win_y = 40;
+    p->win_w = 400;
+    p->win_h = 240;
 	current = p;
 	terminal_proc = p;
 	foreground = p;

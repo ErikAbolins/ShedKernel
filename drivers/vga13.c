@@ -32,3 +32,12 @@ void vga13_clear(uint32_t colour)
 
     for (uint32_t i = 0; i < total_pixels; i++) fb[i] = colour;
 }
+
+void vga13_blit(const uint32_t *src, uint32_t w, uint32_t h) {
+    uint32_t ppr = fb_pitch / 4;
+    for (uint32_t y = 0; y < h && y < fb_height; y++) {
+        for (uint32_t x = 0; x < w && x < fb_width; x++) {
+            fb[y * ppr + x] = src[y * w + x];
+        }
+    }
+}

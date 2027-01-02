@@ -3,6 +3,7 @@
  */
 
 #include "proc.h"
+#include "vga13.h"
 
 pcb_t         procs[MAX_PROCS];
 unsigned char kstacks[MAX_PROCS][KSTACK_SIZE] __attribute__((aligned(16)));
@@ -15,12 +16,13 @@ void yield(void) {
 	pcb_t *next = 0;
 
 	for (int i = 0; i < MAX_PROCS; i++) {
-    	if (procs[i].state == PROC_DEAD && &procs[i] != terminal_proc) {
-        	if (foreground == &procs[i]) {
-            	foreground = old;
-        	}
-        	procs[i].state = PROC_FREE;
-    	}
+		if (procs[i].state == PROC_DEAD && &procs[i] != old) {
+    		if (foreground == &procs[i]) {
+        		foreground = terminal_proc;
+				if(terminal_proc->surface) compose();
+    		}
+    		procs[i].state = PROC_FREE;
+		}
 	}
 
 
@@ -39,6 +41,7 @@ void yield(void) {
 	current = next;
 
 	tss_set_kstack(next->kstack_top);
+	if (next->cr3 != old->cr3) asm volatile("mov %0, %%cr3" : : "r"(next->cr3));
 	switch_to(&old->kesp, next->kesp);
 }
 
@@ -53,6 +56,7 @@ pcb_t *proc_create(u32 entry, u32 user_stack) {
 			procs[i].entry = entry;
 			procs[i].user_stack = user_stack;
 			procs[i].kstack_top = (u32)&kstacks[i][KSTACK_SIZE];
+			procs[i].cr3 = (u32)page_directory;
 
 			u32 *sp = (u32 *)procs[i].kstack_top;
 			*--sp = 0;                  /* fake return address */

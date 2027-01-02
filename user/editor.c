@@ -5,54 +5,25 @@
 #include <stdint.h>
 #include "shed.h"
 
-static const char cursor_bmp[16][12] = {
-    "X..........",
-    "XX.........",
-    "XWX........",
-    "XWWX.......",
-    "XWWWX......",
-    "XWWWWX.....",
-    "XWWWWWX....",
-    "XWWWWWWX...",
-    "XWWWWWWWX..",
-    "XWWWWWXXXXX",
-    "XWWXWWX....",
-    "XWX.XWWX...",
-    "XX..XWWX...",
-    "X....XWWX..",
-    ".....XWWX..",
-    "......XX..."
-};
+#define W 320
+#define H 240
 
-static inline void sys_fb_put_pixel(int x, int y, uint32_t colour)
-{
-    asm volatile("int $0x80"
-        : : "a"(18U), "b"((uint32_t)x), "c"((uint32_t)y), "d"(colour)
-        : "memory"
-    );
+
+
+static inline void px(int x, int y, uint32_t c) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    ((uint32_t *)0x42000000)[y * W + x] = c;
 }
 
 int draw_square(int x0, int y0, uint32_t color)
 {
     for (int y = y0; y < y0 + 50; y++) {
         for (int x = x0; x < x0 + 50; x++) {
-            sys_fb_put_pixel(x, y, color);
+            px(x, y, color);
         }
     }
 
     return 0;
-}
-
-static void draw_cursor(int mx, int my) {
-    for (int row = 0; row < 16; row++) {
-        for (int col = 0; col < 11; col++) {
-            char c = cursor_bmp[row][col];
-            if (c == '.') continue;
-
-            unsigned colour = 0xFFFFFF;
-            sys_fb_put_pixel(mx + col, my + row, colour);
-        }
-    }
 }
 
 
@@ -61,12 +32,9 @@ __attribute__((section(".text._start"))) void _start(void) {
 
     unsigned int next_tick = sys_ticks();
 
-    int px = 100, py = 100;
-    int fx = 300, fy = 200;
+    int sx = 100, sy = 100;
+    int fx = W - 50, fy = H - 50;
     int dx = 0, dy = 0;
-
-    int prev_mx = 0, prev_my = 0;
-    int have_prev_mouse = 0;
 
     while (1)
     {
@@ -78,45 +46,33 @@ __attribute__((section(".text._start"))) void _start(void) {
         if (key == 'w') { dx = 0;  dy = -2; }
         if (key == 's') { dx = 0;  dy = 2; }
 
-        while (sys_ticks() < next_tick);
+        do{
+			sys_yield();
+        } while (sys_ticks() < next_tick);
         next_tick += 3;
 
-        px += dx;
-        py += dy;
+        sx += dx;
+        sy += dy;
 
-        if (px < 0) px = 0;
-        if (px > 590) px = 590;
-        if (py < 0) py = 0;
-        if (py > 430) py = 430;
+        if (sx < 0) sx = 0;
+        if (sx > W - 50) sx = W - 50;
+        if (sy < 0) sy = 0;
+        if (sy > H - 50) sy = H - 50;
 
-        if (px < fx + 50 && px + 50 > fx &&
-            py < fy + 50 && py + 50 > fy) {
-            fx = (fx + 230) % 590;
-            fy = (fy + 170) % 430;
+        if (sx < fx + 50 && sx + 50 > fx &&
+            sy < fy + 50 && sy + 50 > fy) {
+            fx = (fx + 230) % (W - 50);
+            fy = (fy + 170) % (H - 50);
         }
 
-        unsigned int v = sys_mouse();
-		int mx = v & 0xFFF;
-		int my = (v >> 12) & 0xFFF;
-		unsigned int btn = v >> 24;
+		uint32_t *s = (uint32_t*)0x42000000;
+        for (int i = 0; i < W * H; i++) s[i] = 0;
 
-        draw_square(px, py, 0x00FF00FF);
+        draw_square(sx, sy, 0x00FF00FF);
         draw_square(fx, fy, 0xFFFF0000);
 
-        if (have_prev_mouse)
-            draw_square(prev_mx, prev_my, 0x00000000);
-
-        draw_cursor(mx, my);
-
-        prev_mx = mx;
-        prev_my = my;
-        have_prev_mouse = 1;
-
-        (void)btn;
+        sys_present();
     }
 
     sys_exit();
 }
-
-
-

@@ -1,5 +1,5 @@
 SECTIONS {
-    . = 0x70000000;
+    . = 0x40000000;
     .text : {
         *(.text._start)
         *(.text*)
